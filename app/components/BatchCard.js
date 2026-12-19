@@ -23,7 +23,7 @@ const BatchCard = ({ type, level, enrollment, batch, participants, removeBatch, 
 
     const checkAccess = () => {
         if (batch.access) {
-            router.push(`/course/${batch.course.id}?eId=${enrollment._id}`);
+            router.push(`/course/${batch._id}`);
         } else {
             toast.error("Access Denied");
         }

@@ -1,7 +1,9 @@
 export const userRoutes =
 [
-    '/dashboard'
-] 
+    '/dashboard',
+    '/settings',
+    '/profile',
+]
 
 export const adminRoutes =
 [
