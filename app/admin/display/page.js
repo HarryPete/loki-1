@@ -1,6 +1,6 @@
 'use client'
 
-import { PageHero } from "@/app/components/fints/Index";
+import { PageHero } from "@/app/components/fints/index";
 
 const Display = () =>
 {

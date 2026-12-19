@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation"
 import axios from "axios"
 import { motion, AnimatePresence } from "framer-motion"
 import { Search, Users, CheckCircle, Clock, ArrowUpRight } from "lucide-react"
-import { Pill, Badge } from "@/app/components/fints/Index"
+import { Pill, Badge } from "@/app/components/fints/index"
 import Fuse from "fuse.js"
 
 function Accounts() {

@@ -1,7 +1,6 @@
 ﻿import dbConnect from "@/dbConfig/dbConnect";
 import { NextResponse } from "next/server";
-import articleService from "@/services/article.service";
-const articleInstance = new articleService();
+import { articleService as articleInstance } from "@/services/article.service";
 import accountService from "@/services/account.service";
 import mongoose from "mongoose";
 const accountInstance = new accountService();

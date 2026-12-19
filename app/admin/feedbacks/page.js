@@ -5,7 +5,7 @@ import Image from "next/image";
 import { useEffect, useState } from "react"
 import { motion } from "framer-motion"
 import { toast } from "sonner";
-import { PageHero, Skeleton } from "@/app/components/fints/Index";
+import { PageHero, Skeleton } from "@/app/components/fints/index";
 import Rating from "@/app/components/Rating";
 import defaultDP from '../../../assets/defaultDP.png'
 

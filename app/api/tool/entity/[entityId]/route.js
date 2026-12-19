@@ -4,7 +4,7 @@ import { NextResponse } from "next/server";
 
 import entityService from "@/services/entity.service";
 const entityInstance = new entityService();
-import partnerService from "@/services/partner,service";
+import partnerService from "@/services/partner.service";
 const partnerInstance = new partnerService();
 import personalService from "@/services/personal.service";
 const personalInstance = new personalService();

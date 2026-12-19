@@ -20,7 +20,7 @@ import {
     Trash2,
 } from "lucide-react";
 
-import { Button, Pill, Skeleton } from "@/app/components/fints/Index";
+import { Button, Pill, Skeleton } from "@/app/components/fints/index";
 import {
     Dialog,
     DialogContent,

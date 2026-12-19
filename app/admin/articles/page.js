@@ -32,7 +32,7 @@ import {
 } from "lucide-react";
 
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { PageHero, Button, EmptyState, Skeleton } from "@/app/components/fints/Index";
+import { PageHero, Button, EmptyState, Skeleton } from "@/app/components/fints/index";
 import { FormatTime } from "@/utility/formatTime";
 
 // ---------------------------------------------------------------------------

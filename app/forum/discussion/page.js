@@ -13,7 +13,7 @@ import { FormatTime } from '@/utility/formatTime'
 import Navbar from '@/app/components/Navbar'
 import Footer from '@/app/components/Footer'
 import Comment from '@/app/components/Comment'
-import { ErrorState, PageHero, Skeleton } from '@/app/components/fints/Index'
+import { ErrorState, PageHero, Skeleton } from '@/app/components/fints/index'
 
 const MAX_LENGTH = 1000
 

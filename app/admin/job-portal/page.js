@@ -4,7 +4,7 @@ import JobForm from "@/app/components/JobForm";
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { PageHero, Skeleton } from "@/app/components/fints/Index";
+import { PageHero, Skeleton } from "@/app/components/fints/index";
 import { FormatDate } from "@/utility/FormatDate";
 import axios from "axios";
 import { Suspense, useEffect, useState } from "react"
@@ -58,7 +58,7 @@ const Page = () =>
     }
 
     if(isLoading)
-        return <Loading/>
+        return <div className="space-y-4"><Skeleton className="h-44 rounded-3xl" /><div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">{[0,1,2].map(i => <Skeleton key={i} className="h-40" />)}</div></div>
 
     return(
         <div className="relative mx-auto w-full max-w-[90rem] space-y-8 text-foreground">
@@ -163,7 +163,7 @@ const JobPortal = () =>
 {
 
     return(
-        <Suspense fallback={<Loading/>}>
+        <Suspense fallback={null}>
             <Page/>
         </Suspense>
     )

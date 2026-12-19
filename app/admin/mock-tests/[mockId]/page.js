@@ -6,7 +6,7 @@ import { Suspense, useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { motion } from "framer-motion";
 import { ArrowLeft, ClipboardCheck } from "lucide-react";
-import { Button, ErrorState, Pill, Skeleton, ToggleChip } from "@/app/components/fints/Index";
+import { Button, ErrorState, Pill, Skeleton, ToggleChip } from "@/app/components/fints/index";
 import { QuestionCard } from "@/app/components/QuestionCard";
 
 const MockSkeleton = () => (

@@ -1,6 +1,6 @@
 'use client'
 
-import { PageHero, Skeleton } from "@/app/components/fints/Index";
+import { PageHero, Skeleton } from "@/app/components/fints/index";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { FormatDate } from "@/utility/FormatDate"
 import axios from "axios";

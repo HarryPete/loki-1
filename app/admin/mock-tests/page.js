@@ -20,7 +20,7 @@ import { useFieldArray, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 
-import { Button, EmptyState, ErrorState, PageHero, SegmentedTabs, Skeleton, SpotlightCard } from "@/app/components/fints/Index";
+import { Button, EmptyState, ErrorState, PageHero, SegmentedTabs, Skeleton, SpotlightCard } from "@/app/components/fints/index";
 import {
     Dialog,
     DialogContent,

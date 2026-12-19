@@ -7,7 +7,7 @@ import { motion } from "framer-motion";
 import { ArrowUpRight, GraduationCap } from "lucide-react";
 
 import GraduationForm from "@/app/components/GraduationForm";
-import { EmptyState, ErrorState, PageHero, SegmentedTabs, Skeleton, SpotlightCard } from "@/app/components/fints/Index";
+import { EmptyState, ErrorState, PageHero, SegmentedTabs, Skeleton, SpotlightCard } from "@/app/components/fints/index";
 
 const batchTime = (b) => new Date(`${b.month} 1, ${b.year}`).getTime();
 const newestFirst = (a, b) => {

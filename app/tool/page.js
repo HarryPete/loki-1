@@ -5,7 +5,7 @@ import Link from "next/link"
 import axios from "axios"
 import { motion } from "framer-motion"
 import { Globe, Users, ArrowRightLeft, Shield, TrendingUp, Activity, DollarSign, AlertTriangle, ScanSearch } from "lucide-react"
-import { Pill, Badge } from "@/app/components/fints/Index"
+import { Pill, Badge } from "@/app/components/fints/index"
 
 const navLinks = [
   { href: "/tool/web",          label: "Web Search",   icon: Globe },

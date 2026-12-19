@@ -7,7 +7,7 @@ import { useEffect, useState } from "react"
 import { toast } from "sonner"
 import { motion } from "framer-motion"
 import { CalendarDays, Tag } from "lucide-react"
-import { Pill } from "@/app/components/fints/Index"
+import { Pill } from "@/app/components/fints/index"
 
 const ArticlePage = () => {
     const [loading, setLoading] = useState(true)

@@ -14,7 +14,7 @@ import ForumPost from "@/app/components/ForumPost";
 import Navbar from "@/app/components/Navbar";
 import Footer from "@/app/components/Footer";
 import { FormatTime } from "@/utility/formatTime";
-import { Button, EmptyState, ErrorState, PageHero, Skeleton } from "@/app/components/fints/Index";
+import { Button, EmptyState, ErrorState, PageHero, Skeleton } from "@/app/components/fints/index";
 
 const Forum = () => {
   const [discussions, setDiscussions] = useState(null);

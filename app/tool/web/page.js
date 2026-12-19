@@ -6,7 +6,7 @@ import axios from "axios"
 import { motion } from "framer-motion"
 import { Search, Globe } from "lucide-react"
 import ArticleCard from "@/app/components/360/Article"
-import { Pill, Badge } from "@/app/components/fints/Index"
+import { Pill, Badge } from "@/app/components/fints/index"
 
 const Web = () => {
     const [search,   setSearch]   = useState('')

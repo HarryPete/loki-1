@@ -19,7 +19,7 @@ import ProgressDetails, { LeaderboardDialog } from "@/app/components/Progress";
 import SessionCard from "@/app/components/SessionCard";
 import ProfileDetails from "@/app/components/ProfileDetails";
 import UpdateDisplayPicture from "@/app/components/UpdateDisplayPicture";
-import { EmptyState, PageHero, SegmentedTabs, Skeleton } from "@/app/components/fints/Index";
+import { EmptyState, PageHero, SegmentedTabs, Skeleton } from "@/app/components/fints/index";
 
 import { Input } from "@/components/ui/input";
 import {

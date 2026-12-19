@@ -29,7 +29,7 @@ import {
   SearchInput,
   Skeleton,
   SpotlightCard,
-} from "../../components/fints/Index";
+} from "../../components/fints/index";
 import WorkspaceLoader from "../../components/WorkspaceLoader";
 
 const routes = [

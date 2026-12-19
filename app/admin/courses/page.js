@@ -6,7 +6,7 @@ import { motion } from 'framer-motion'
 import { toast } from 'sonner'
 import { BookOpen } from 'lucide-react'
 import CourseCard from '@/app/components/CourseCard'
-import { EmptyState, Pill, Skeleton } from '@/app/components/fints/Index'
+import { EmptyState, Pill, Skeleton } from '@/app/components/fints/index'
 
 const LEVEL_ORDER = ['Fundamentals', 'Intermediate', 'Advanced', 'Expert']
 

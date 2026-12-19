@@ -1,6 +1,6 @@
 'use client'
 
-import { PageHero } from "@/app/components/fints/Index";
+import { PageHero } from "@/app/components/fints/index";
 import { Button } from "@/components/ui/button"
 import {
   Dialog,

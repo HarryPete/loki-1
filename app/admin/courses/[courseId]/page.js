@@ -20,7 +20,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { EmptyState, ErrorState, Pill, Skeleton, SegmentedTabs } from "@/app/components/fints/Index";
+import { EmptyState, ErrorState, Pill, Skeleton, SegmentedTabs } from "@/app/components/fints/index";
 
 const SKIP = new Set(['and', '&', 'the', 'of', 'in', 'for', 'a', 'an', 'to', 'with', 'simulation', 'training', 'next-generation', 'expert'])
 const getInitials = (title) => title.split(/[\s\-]+/).filter(w => !SKIP.has(w.toLowerCase())).slice(0, 3).map(w => w[0].toUpperCase()).join('')

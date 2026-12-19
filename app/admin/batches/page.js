@@ -8,7 +8,7 @@ import { toast } from "sonner";
 
 import BatchCard from "@/app/components/BatchCard";
 import BatchForm from "@/app/components/BatchForm";
-import { Button, EmptyState, PageHero, Skeleton, SegmentedTabs } from "@/app/components/fints/Index";
+import { Button, EmptyState, PageHero, Skeleton, SegmentedTabs } from "@/app/components/fints/index";
 
 const byStartDate = (a, b) => new Date(a.startDate) - new Date(b.startDate);
 
