@@ -4,13 +4,14 @@ import { useEffect, useState } from "react"
 import Link from "next/link"
 import axios from "axios"
 import { motion } from "framer-motion"
-import { Globe, Users, ArrowRightLeft, Shield, TrendingUp, Activity, DollarSign, AlertTriangle, ScanSearch } from "lucide-react"
+import { Globe, Users, ArrowRightLeft, Shield, TrendingUp, Activity, DollarSign, AlertTriangle, ScanSearch, ClipboardCheck } from "lucide-react"
 import { Pill, Badge } from "@/app/components/fints/index"
 
 const navLinks = [
   { href: "/tool/web",          label: "Web Search",   icon: Globe },
   { href: "/tool/accounts",     label: "Accounts",     icon: Users },
-  { href: "/tool/transactions", label: "Transactions", icon: ArrowRightLeft },
+  { href: "/tool/transactions",  label: "Transactions", icon: ArrowRightLeft },
+  { href: "/tool/accounts/kyc", label: "KYC Onboard",  icon: ClipboardCheck },
   { href: "/tool/screen",       label: "Screen",       icon: Shield },
 ]
 

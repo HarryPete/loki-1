@@ -17,6 +17,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useEffect, useState } from "react"
 import { toast } from "sonner"
 import axios from "axios"
+import { useRouter } from "next/navigation"
 
 const FormSchema = z.object({
     firstname: z.string().min(3,{
@@ -87,7 +88,7 @@ const FormSchema = z.object({
 
 const PersonalDetails = ({id}) =>
 {
-
+    const router = useRouter();
     const [ entities, setEntities ] = useState(null);
 
     useEffect(()=>
@@ -180,7 +181,8 @@ const PersonalDetails = ({id}) =>
 
             const url = '/api/tool/personal'
             const response = await axios.post(url, {personalDetails, passportDetails, rentalDetails})
-            toast(response.data.message);
+            toast.success(response.data.message)
+            router.push(`/tool/accounts/create/details?id=${id}&type=Personal`)
         }
         catch(error)
         {

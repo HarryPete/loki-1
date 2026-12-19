@@ -53,7 +53,7 @@ const CreateProfile = () =>
             const url = '/api/tool/account'
             const response = await axios.post(url, data);
             const account = response.data.account
-            router.push(`/accounts/create/details?id=${account._id}&&type=${account.type}`)
+            router.push(`/tool/accounts/create/details?id=${account._id}&type=${account.type}`)
             toast(response.data.message);
         }
         catch(error)

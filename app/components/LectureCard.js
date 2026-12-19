@@ -3,7 +3,7 @@
 import { useState } from "react";
 import axios from "axios";
 import { motion } from "framer-motion";
-import { Loader2, Pencil, PlayCircle } from "lucide-react";
+import { Loader2, Pencil, PlayCircle, Plus, X } from "lucide-react";
 import { toast } from "sonner";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -20,14 +20,25 @@ const LectureCard = ({ lecture, index, course, level = "user" }) => {
   const [open, setOpen] = useState(false);
   const [title, setTitle] = useState(lecture.title ?? "");
   const [recording, setRecording] = useState(lecture.recording ?? "");
+  const [modules, setModules] = useState(lecture.modules ?? []);
+  const [newModule, setNewModule] = useState("");
   const [saving, setSaving] = useState(false);
+
+  const addModule = () => {
+    const val = newModule.trim();
+    if (!val) return;
+    setModules(prev => [...prev, val]);
+    setNewModule("");
+  };
+
+  const removeModule = (i) => setModules(prev => prev.filter((_, idx) => idx !== i));
 
   const onSubmit = async (e) => {
     e.preventDefault();
     try {
       setSaving(true);
       const { data } = await axios.put(`/api/lecture/${lecture._id}`, {
-        lectureDetails: { ...lecture, title, recording },
+        lectureDetails: { ...lecture, title, recording, modules },
       });
       toast.success(data.message);
       setOpen(false);
@@ -109,6 +120,39 @@ const LectureCard = ({ lecture, index, course, level = "user" }) => {
                   allowFullScreen
                 />
               )}
+
+              <div className="space-y-2">
+                <Label className="text-xs text-muted-foreground">Bulletins</Label>
+                {modules.map((mod, i) => (
+                  <div key={i} className="flex items-center gap-2 rounded-lg border border-border bg-foreground/[0.03] px-3 py-2">
+                    <span className="size-1.5 shrink-0 rounded-full bg-primary" />
+                    <span className="flex-1 text-sm text-foreground/80">{mod}</span>
+                    <button
+                      type="button"
+                      onClick={() => removeModule(i)}
+                      className="shrink-0 text-muted-foreground transition hover:text-destructive"
+                    >
+                      <X size={13} />
+                    </button>
+                  </div>
+                ))}
+                <div className="flex gap-2">
+                  <Input
+                    value={newModule}
+                    onChange={e => setNewModule(e.target.value)}
+                    onKeyDown={e => e.key === 'Enter' && (e.preventDefault(), addModule())}
+                    placeholder="Add a bulletin…"
+                    className="h-9 border-border bg-foreground/[0.04] text-sm text-foreground placeholder:text-muted-foreground/50 focus-visible:border-primary/60 focus-visible:ring-primary/20"
+                  />
+                  <button
+                    type="button"
+                    onClick={addModule}
+                    className="flex size-9 shrink-0 items-center justify-center rounded-xl border border-border bg-foreground/[0.04] text-muted-foreground transition hover:border-primary/40 hover:bg-primary/10 hover:text-primary"
+                  >
+                    <Plus size={15} />
+                  </button>
+                </div>
+              </div>
 
               <button
                 type="submit"
