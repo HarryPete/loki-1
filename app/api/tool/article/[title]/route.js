@@ -1,6 +1,7 @@
 ﻿import dbConnect from "@/dbConfig/dbConnect";
 import { NextResponse } from "next/server";
-import { articleService as articleInstance } from "@/services/article.service";
+import amlArticleService from "@/services/aml-article.service";
+const articleInstance = new amlArticleService();
 import accountService from "@/services/account.service";
 import mongoose from "mongoose";
 const accountInstance = new accountService();
@@ -14,8 +15,8 @@ export async function GET(req, {params})
         const { title } = await params;
         const isObjectId = /^[a-f\d]{24}$/i.test(title);
         const article = isObjectId
-            ? await articleInstance.getById(title)
-            : await articleInstance.findByTitle(title);
+            ? await articleInstance.getArticleById(title)
+            : await articleInstance.getArticleByTitle(decodeURIComponent(title));
         return NextResponse.json(article);
     }
     catch(error)

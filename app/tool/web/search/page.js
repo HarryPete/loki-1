@@ -21,7 +21,7 @@ const SearchPage = () => {
 
     async function getArticles() {
         try {
-            const { data } = await axios.get('/api/article')
+            const { data } = await axios.get('/api/tool/article')
             const fuse = new Fuse(data, { keys: ['title', 'introduction', 'keywords', 'body', 'footer'], threshold: 0.3 })
             const results = fuse.search(query).map(r => r.item)
             setArticles(results.length > 0 ? results : [])
