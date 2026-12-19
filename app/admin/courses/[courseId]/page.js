@@ -169,7 +169,7 @@ const Course = () => {
             {lectures.length ? (
               <div className="space-y-2.5">
                 {lectures.map((lecture, index) => (
-                  <LectureCard lecture={lecture} index={index} key={lecture._id} course={course} />
+                  <LectureCard lecture={lecture} index={index} key={lecture._id} course={course} level="admin" />
                 ))}
               </div>
             ) : (

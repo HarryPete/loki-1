@@ -16,7 +16,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 
-const LectureCard = ({ lecture, index, course }) => {
+const LectureCard = ({ lecture, index, course, level = "user" }) => {
   const [open, setOpen] = useState(false);
   const [title, setTitle] = useState(lecture.title ?? "");
   const [recording, setRecording] = useState(lecture.recording ?? "");
@@ -63,7 +63,7 @@ const LectureCard = ({ lecture, index, course }) => {
           </div>
         </div>
 
-        <Dialog open={open} onOpenChange={setOpen}>
+        {level === "admin" && <Dialog open={open} onOpenChange={setOpen}>
           <DialogTrigger asChild>
             <button className="flex size-9 shrink-0 items-center justify-center rounded-xl border border-border bg-foreground/[0.03] text-muted-foreground outline-none transition hover:border-primary/40 hover:bg-primary/10 hover:text-primary-soft focus-visible:ring-2 focus-visible:ring-ring">
               <Pencil size={14} />
@@ -120,7 +120,7 @@ const LectureCard = ({ lecture, index, course }) => {
               </button>
             </form>
           </DialogContent>
-        </Dialog>
+        </Dialog>}
       </div>
     </motion.div>
   );

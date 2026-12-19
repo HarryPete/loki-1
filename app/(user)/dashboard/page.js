@@ -67,7 +67,7 @@ const Dashboard = () => {
                     <div>
                         <Pill className="mb-5">
                             <GraduationCap size={14} className="text-primary" />
-                            FINTS Academy Â· <Badge variant="primary" className="ml-0.5">Learner</Badge>
+                            FINTS Academy · <Badge variant="primary" className="ml-0.5">Learner</Badge>
                         </Pill>
 
                         <h1 className="text-h2 text-foreground">
