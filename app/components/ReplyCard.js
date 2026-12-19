@@ -1,25 +1,53 @@
-
-import user from '@//assets/user.png'
 import Image from 'next/image'
 import { FormatTime } from '@/utility/formatTime'
 import defaultDP from '@/assets/defaultDP.png'
 
-const ReplyCard = ({data, type, setShowReply, replyId}) =>
-{
+const ReplyCard = ({ data, type, setShowReply, replyId }) => {
+    const isComment = type === 'comment'
+    const authorName = data?.author?.name || 'Anonymous'
 
-    return(
-        <div className='flex items-start lg:gap-3 gap-2'>
-            <Image className='h-8 w-8 bg-gray-100 rounded-full object-cover object-top p-1' src={data?.author?.imageURL ? data?.author?.imageURL : defaultDP} alt='img' width={100} height={100}/>
-            <div className='space-y-1'>
-                <p className='font-semibold'>{data?.author?.name}</p>
-                <p >{type === "comment" ? data.comment : data.reply}</p>
-                <div className='flex gap-2 text-xs text-gray-400'>
-                    {type === "comment" && <p className='cursor-pointer' onClick={()=> setShowReply(replyId)}>reply</p>}
-                    {type === "comment" && <p>•</p>}
-                    <p>{FormatTime(data.createdAt)}</p>
+    const handleReplyClick = () => {
+        if (setShowReply && replyId)
+            setShowReply((prev) => (prev === replyId ? null : replyId))
+    }
+
+    return (
+        <div className="flex items-start gap-3">
+            {/* avatar */}
+            <div className="relative shrink-0 size-8 overflow-hidden rounded-full border border-border bg-foreground/[0.04]">
+                <Image
+                    className="size-full object-cover object-top"
+                    src={data?.author?.imageURL || defaultDP}
+                    alt={authorName}
+                    width={32}
+                    height={32}
+                />
+            </div>
+
+            {/* content */}
+            <div className="min-w-0 flex-1 space-y-1">
+                <p className="text-sm font-medium text-foreground">{authorName}</p>
+
+                <p className="whitespace-pre-wrap break-words text-sm leading-6 text-foreground/75">
+                    {isComment ? data?.comment : data?.reply}
+                </p>
+
+                <div className="flex items-center gap-2 pt-0.5 text-xs text-muted-foreground">
+                    {isComment && (
+                        <>
+                            <button
+                                type="button"
+                                onClick={handleReplyClick}
+                                className="font-medium text-primary-soft outline-none transition-colors hover:text-primary focus-visible:text-primary"
+                            >
+                                Reply
+                            </button>
+                            <span>·</span>
+                        </>
+                    )}
+                    <span>{FormatTime(data?.createdAt)}</span>
                 </div>
             </div>
-            {/* <p className={.like}>{data.like}</p> */}
         </div>
     )
 }

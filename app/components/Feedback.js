@@ -1,138 +1,139 @@
-import { useEffect, useState } from 'react';
-import { useSession } from 'next-auth/react';
-import axios from 'axios';
-import { Input } from '@/components/ui/input';
-import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
-import { Textarea } from '@/components/ui/textarea';
-import { toast } from 'sonner';
-import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from '@/components/ui/select';
-import Loading from './Loading';
-import { Loader2 } from 'lucide-react';
+'use client'
 
-const rating = 
-[
-    { 
-        id: 1, 
-        value: 1,
-        description: "Min"
-    },
-    { 
-        id: 2, 
-        value: 2,
-        description: ""
-    },
-    { 
-        id: 3, 
-        value: 3,
-        description: ""
-    },
-    { 
-        id: 4, 
-        value: 4,
-        description: ""
-    },
-    { 
-        id: 5, 
-        value: 5,
-        description: "Max"
-    },
-]
+import { useEffect, useState } from 'react'
+import { useSession } from 'next-auth/react'
+import axios from 'axios'
+import { toast } from 'sonner'
+import { Loader2, Star } from 'lucide-react'
+import { Textarea } from '@/components/ui/textarea'
+import {
+    Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle,
+} from '@/components/ui/dialog'
+import {
+    Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
+} from '@/components/ui/select'
 
-const Feedback = ({ feedbackForm, setFeedbackForm }) =>
-{
-    const [ courses, setCourses ] = useState(null);
-    const [ isLoading, setIsLoading ] = useState(true);
-    const [ selectedCourse, setSelectedCourse ] = useState(null)
-    const [ value, setValue ] = useState(-1);
-    const [ feedback, setFeedbcak ] = useState('');
-    const { data, status } = useSession();
+const Feedback = ({ feedbackForm, setFeedbackForm }) => {
+    const { data, status } = useSession()
+    const [courses,         setCourses]         = useState([])
+    const [isLoading,       setIsLoading]       = useState(true)
+    const [submitting,      setSubmitting]       = useState(false)
+    const [selectedCourse,  setSelectedCourse]  = useState(null)
+    const [rating,          setRating]          = useState(0)
+    const [hovered,         setHovered]         = useState(0)
+    const [feedback,        setFeedback]        = useState('')
 
-    useEffect(()=>
-    {
-        getCourses();
-    },[])
+    useEffect(() => {
+        axios.get('/api/course')
+            .then(r => setCourses(r.data))
+            .catch(e => toast.error(e.message))
+            .finally(() => setIsLoading(false))
+    }, [])
 
-    const getCourses = async () =>
-    {
-        try
-        {
-            const url = `/api/course`
-            const response = await axios.get(url);
-            setCourses(response.data);
-        }
-        catch(error)
-        {
-            toast.error(error.message);
-        }
-        finally
-        {
-            setIsLoading(false);
-        }
-    }
-
-    const submitFeedback = async (e) =>
-    {
-        e.preventDefault();
-
-        if(status === 'unauthenticated')
-            return 
-
-        try
-        {
-            const url = '/api/feedback'
-            const response = await axios.post(url, {user: data.user.id, course: selectedCourse, rating: value, comment: feedback }) 
-            setValue(-1);
-            setFeedbcak('');
+    const submitFeedback = async (e) => {
+        e.preventDefault()
+        if (status === 'unauthenticated') return
+        if (!selectedCourse) return toast.error('Please select a course')
+        if (!rating)         return toast.error('Please give a rating')
+        if (!feedback.trim()) return toast.error('Please add a comment')
+        try {
+            setSubmitting(true)
+            const { data: d } = await axios.post('/api/feedback', {
+                user: data.user.id, course: selectedCourse, rating, comment: feedback,
+            })
+            toast.success(d.message)
+            setRating(0)
+            setFeedback('')
+            setSelectedCourse(null)
             setFeedbackForm(false)
-            toast(response.data.message)
-        }
-        catch(error)
-        {
-            toast(error.message)
+        } catch (error) {
+            toast.error(error.message)
+        } finally {
+            setSubmitting(false)
         }
     }
 
-    return(
+    return (
         <Dialog open={feedbackForm} onOpenChange={setFeedbackForm}>
-        <DialogTrigger asChild>
-            <Button>Feedback</Button>
-        </DialogTrigger>
-        <DialogContent className="sm:max-w-[425px] space-y-2">
-            <DialogHeader>
-                <DialogTitle>Course Feedback</DialogTitle>
-                <DialogDescription>
-                As we approach the end of our current sprint, 
-                we value your feedback to help us improve our offerings 
-                and provide the best possible experience for you.
-                </DialogDescription>
-            </DialogHeader>
-            {!isLoading  && <Select onValueChange={setSelectedCourse}>
-                <SelectTrigger className="w-full h-12">
-                    <SelectValue placeholder="Choose course" />
-                </SelectTrigger>
-                <SelectContent>
-                {courses.map((course)=>
-                (
-                    <SelectItem className='h-12' value={course._id} key={course._id}>{course.title}</SelectItem>
-                ))}
-                </SelectContent>
-            </Select>}
-            <div className='flex gap-4 justify-center'>
-            {rating.map((count)=>
-            (
-                <div className='flex flex-col gap-2 items-center text-xs' key={count.id}>
-                    <Button className={`h-10 w-fit rounded-full ${count.value === value ? 'bg-yellow-400 text-white' : ''}`} variant='outline' onClick={()=> setValue(count.value)}>{count.value}</Button>
-                    <span>{count.description}</span>
-                </div>
-            ))}
-            </div>
-            <Textarea placeholder='Feedback' value={feedback} onChange={(e)=> setFeedbcak(e.target.value)}/>
-            {isLoading ? <Button className='lg:h-12 h-10 text-md'>
-                <Loader2 className='animate-spin'/>
-            </Button> :
-            <Button onClick={submitFeedback}>Submit</Button>}
-        </DialogContent>
+            <DialogContent className="border-border bg-card text-foreground sm:max-w-md">
+                <DialogHeader>
+                    <DialogTitle className="text-foreground">Course feedback</DialogTitle>
+                    <DialogDescription className="text-muted-foreground">
+                        Help us improve — takes less than a minute.
+                    </DialogDescription>
+                </DialogHeader>
+
+                <form onSubmit={submitFeedback} className="space-y-4 pt-1">
+                    {/* course select */}
+                    <div className="space-y-1.5">
+                        <label className="text-xs font-medium text-muted-foreground">Course</label>
+                        <Select disabled={isLoading} onValueChange={setSelectedCourse} value={selectedCourse ?? ''}>
+                            <SelectTrigger className="h-10 border-border bg-foreground/[0.03] text-sm focus:ring-primary/40">
+                                <SelectValue placeholder={isLoading ? 'Loading…' : 'Select a course'} />
+                            </SelectTrigger>
+                            <SelectContent className="border-border bg-card text-foreground">
+                                {courses.map(c => (
+                                    <SelectItem key={c._id} value={c._id} className="focus:bg-primary/15 focus:text-foreground">
+                                        {c.title}
+                                    </SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                    </div>
+
+                    {/* star rating */}
+                    <div className="space-y-1.5">
+                        <label className="text-xs font-medium text-muted-foreground">Rating</label>
+                        <div className="flex gap-1.5">
+                            {[1, 2, 3, 4, 5].map(v => (
+                                <button
+                                    key={v}
+                                    type="button"
+                                    onClick={() => setRating(v)}
+                                    onMouseEnter={() => setHovered(v)}
+                                    onMouseLeave={() => setHovered(0)}
+                                    className="rounded-lg p-1 transition"
+                                >
+                                    <Star
+                                        size={24}
+                                        className={`transition-colors duration-150 ${
+                                            v <= (hovered || rating)
+                                                ? 'fill-amber-400 text-amber-400'
+                                                : 'fill-foreground/[0.06] text-foreground/20'
+                                        }`}
+                                    />
+                                </button>
+                            ))}
+                            {rating > 0 && (
+                                <span className="ml-1 self-center text-xs text-muted-foreground">
+                                    {['', 'Poor', 'Fair', 'Good', 'Great', 'Excellent'][rating]}
+                                </span>
+                            )}
+                        </div>
+                    </div>
+
+                    {/* comment */}
+                    <div className="space-y-1.5">
+                        <label className="text-xs font-medium text-muted-foreground">Comment</label>
+                        <Textarea
+                            placeholder="Share your thoughts…"
+                            value={feedback}
+                            onChange={e => setFeedback(e.target.value)}
+                            rows={3}
+                            className="resize-none border-border bg-foreground/[0.03] text-sm placeholder:text-muted-foreground/50 focus-visible:ring-primary/40"
+                        />
+                    </div>
+
+                    <button
+                        type="submit"
+                        disabled={submitting}
+                        className="flex w-full items-center justify-center gap-2 rounded-xl bg-primary py-2.5 text-sm font-semibold text-white transition hover:brightness-90 hover:shadow-glow disabled:opacity-60"
+                    >
+                        {submitting && <Loader2 size={15} className="animate-spin" />}
+                        {submitting ? 'Submitting…' : 'Submit feedback'}
+                    </button>
+                </form>
+            </DialogContent>
         </Dialog>
     )
 }

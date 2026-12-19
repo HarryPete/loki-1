@@ -1,18 +1,20 @@
-import Image from 'next/image';
-import star from '../../assets/star.png'
+"use client";
 
-const Rating = ({value}) =>
-{
-    const ratings = new Array(value).fill(0);
+import { Star } from "lucide-react";
 
-    return(
-        <div className='flex items-center gap-1'>
-        {ratings.map((_,index)=>
-        (
-            <Image className='h-6 w-6' src={star} alt='icon' key={index}/>
-        ))}
-        </div>
-    )
-}
+const Rating = ({ value, size = 14 }) => {
+  const count = typeof value === "number" && isFinite(value) ? Math.round(Math.max(0, Math.min(5, value))) : 0;
+  return (
+    <div className="flex items-center gap-0.5">
+      {Array.from({ length: 5 }).map((_, i) => (
+        <Star
+          key={i}
+          size={size}
+          className={i < count ? "fill-primary text-primary" : "fill-none text-foreground/20"}
+        />
+      ))}
+    </div>
+  );
+};
 
-export default Rating
+export default Rating;

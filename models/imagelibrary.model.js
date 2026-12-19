@@ -1,21 +1,30 @@
 import mongoose, { Schema } from "mongoose";
 
-const imagelibrarySchema = new Schema({
-    url:
+const imageSchema = new Schema(
     {
-        type: String
+        url:
+        {
+            type: String,
+            required: true
+        },
+        name:
+        {
+            type: String
+        },
+        category:
+        {
+            type: String,
+            trim: true
+        },
+        uploadedBy:
+        {
+            type: Schema.Types.ObjectId,
+            ref: 'User'
+        }
     },
-    folder:
     {
-        type: String
-    },
-    publicId:
-    {
-        type: String
+        timestamps: true
     }
-},
-{
-    timestamps: true
-})
+)
 
-export const Imagelibrary = mongoose.models?.Imagelibrary || mongoose.model('Imagelibrary', imagelibrarySchema)
+export const Image = mongoose.models?.Image || mongoose.model('Image', imageSchema)

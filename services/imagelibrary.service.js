@@ -1,20 +1,45 @@
-import { Imagelibrary } from "@/models/imagelibrary.model";
+import { Image } from "../models/imagelibrary.model";
 
-class imagelibraryService
+class imageService
 {
-    async upload(url, folder)
+    async create(data)
     {
         try
         {
-            const iamge = await Imagelibrary.create({url, folder, publicId})
-            await iamge.save();
-            return iamge
+            const image = await Image.create(data);
+            return image;
         }
-        catch(error)
+        catch (error)
         {
-            return error
+            throw new Error('Failed to save image');
+        }
+    }
+
+    async findAll(filter = {})
+    {
+        try
+        {
+            const images = await Image.find(filter).sort({ createdAt: -1 });
+            return images;
+        }
+        catch (error)
+        {
+            throw new Error('Failed to fetch images');
+        }
+    }
+
+    async deleteById(imageId)
+    {
+        try
+        {
+            const image = await Image.findByIdAndDelete(imageId);
+            return image;
+        }
+        catch (error)
+        {
+            throw new Error('Failed to delete image');
         }
     }
 }
 
-export default imagelibraryService
+export default imageService;

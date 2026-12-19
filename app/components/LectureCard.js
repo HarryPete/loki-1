@@ -1,167 +1,129 @@
+"use client";
 
-import { useEffect, useState } from 'react';
-import axios from 'axios';
-import { toast } from 'sonner';
-import Loading from '@/app/components/Loading';
-import { Card } from '@/components/ui/card';
-import Image from 'next/image';
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
-import { Loader2 } from 'lucide-react'
-import { Button } from '@/components/ui/button'
+import { useState } from "react";
+import axios from "axios";
+import { motion } from "framer-motion";
+import { Loader2, Pencil, PlayCircle } from "lucide-react";
+import { toast } from "sonner";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import {
-    Form,
-    FormControl,
-    FormDescription,
-    FormField,
-    FormItem,
-    FormLabel,
-    FormMessage,
-    FormMessageeFormMessage} from "@/components/ui/form"
-    import { Input } from "@/components/ui/input"
-import { zodResolver } from "@hookform/resolvers/zod"
-import { z } from "zod"
-import { useForm } from "react-hook-form"
-import {
-    Tooltip,
-    TooltipContent,
-    TooltipProvider,
-    TooltipTrigger,
-} from "@/components/ui/tooltip" 
-import material from '@/assets/material.png'
-import ModuleCard from './ModuleCard';
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 
+const LectureCard = ({ lecture, index, course }) => {
+  const [open, setOpen] = useState(false);
+  const [title, setTitle] = useState(lecture.title ?? "");
+  const [recording, setRecording] = useState(lecture.recording ?? "");
+  const [saving, setSaving] = useState(false);
 
-const formSchema = z.object({
-    title: z.string().min(7, {
-        message: "Invalid title",
-    }),
-    recording: z.string().min(7, {
-      message: "Invalid link",
-    }),
-    modules: z.array(
-        z.string().min(1, "Module is required"))
-})
-
-const LectureCard = ({lecture, index, course}) =>
-{
-    const [ isLoading, setIsLoading ] = useState(false);
-    const { title, recording, modules } = lecture
-
-    const form = useForm({
-        resolver: zodResolver(formSchema),
-        defaultValues: 
-        {
-            title: title ?? "",
-            recording: recording ?? "",
-            modules: modules
-        },
-    })
-
-    async function onSubmit(data) 
-    {
-        try
-        {
-            setIsLoading(true)
-            const { title, recording } = data
-            const url = `/api/lecture/${lecture._id}`
-            const lectureDetails = {...lecture, title, recording }
-            const response = await axios.put(url, {lectureDetails});
-            toast.success(response.data.message);
-        }   
-        catch(error)
-        {
-            toast.error(error.message)
-        }
-        finally
-        {
-            setIsLoading(false)
-        }
+  const onSubmit = async (e) => {
+    e.preventDefault();
+    try {
+      setSaving(true);
+      const { data } = await axios.put(`/api/lecture/${lecture._id}`, {
+        lectureDetails: { ...lecture, title, recording },
+      });
+      toast.success(data.message);
+      setOpen(false);
+    } catch (error) {
+      toast.error(error?.response?.data?.message || error.message);
+    } finally {
+      setSaving(false);
     }
+  };
 
-    if(isLoading)
-        return <Loading/>
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 12 }}
+      animate={{ opacity: 1, y: 0 }}
+      whileHover={{ y: -2 }}
+      transition={{ duration: 0.35, delay: Math.min(index * 0.04, 0.4), ease: [0.22, 1, 0.36, 1] }}
+      className="group relative overflow-hidden rounded-2xl border border-border bg-foreground/[0.025] p-4 transition-colors duration-300 hover:border-primary/30 hover:bg-foreground/[0.04] sm:p-5"
+    >
+      {/* left bar */}
+      <span className="absolute left-0 top-0 h-full w-0.5 bg-gradient-to-b from-primary to-transparent" />
 
-    return(
-        <Card className='flex justify-between items-center p-6 bg-blue-50'>
-            <div className='flex items-center gap-2'>
-            <TooltipProvider>
-                <Tooltip>
-                    <TooltipTrigger><Image className='h-6 w-fit' src={material} alt='agenda'/></TooltipTrigger>
-                    <TooltipContent>
-                        <p>{lecture.title}</p>
-                    </TooltipContent>
-                </Tooltip>
-            </TooltipProvider>
-            <p>Session {index+1}</p>
-            </div>
+      <div className="flex items-center justify-between gap-4">
+        <div className="flex min-w-0 items-center gap-4">
+          <div className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-primary/30 bg-primary/10">
+            <PlayCircle size={18} className="text-primary-soft" />
+          </div>
 
-            <div className='flex items-center gap-2'>
-            <Dialog>
-                <DialogTrigger asChild>
-                    <Button className='h-6 text-xs'>Edit</Button>
-                </DialogTrigger>
-                <DialogContent className="sm:max-w-[425px]">
-                    <DialogHeader>
-                        <DialogTitle>Session {index+1}</DialogTitle>
-                        <DialogDescription>
-                            {course.id.toUpperCase()} 
-                        </DialogDescription>
-                    </DialogHeader>
+          <div className="min-w-0">
+            <p className="text-xs text-primary-soft">Session {index + 1}</p>
+            <p className="mt-1 truncate text-sm font-medium text-foreground/80 transition-colors duration-300 group-hover:text-foreground sm:text-base">
+              {lecture.title}
+            </p>
+          </div>
+        </div>
 
-                <Form {...form}>
-                <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-2">
-        
-                <FormField
-                    control={form.control}
-                    name="title"
-                    render={({ field }) => (
-                    <FormItem>
-                        <FormLabel className='font-semibold'>Title</FormLabel>
-                        <FormControl>
-                        <Input className='md:h-12 h-10 text-sm' {...field} />
-                        </FormControl>
-                        <FormDescription>
-                        </FormDescription>
-                        <FormMessage/>
-                    </FormItem>)}
+        <Dialog open={open} onOpenChange={setOpen}>
+          <DialogTrigger asChild>
+            <button className="flex size-9 shrink-0 items-center justify-center rounded-xl border border-border bg-foreground/[0.03] text-muted-foreground outline-none transition hover:border-primary/40 hover:bg-primary/10 hover:text-primary-soft focus-visible:ring-2 focus-visible:ring-ring">
+              <Pencil size={14} />
+            </button>
+          </DialogTrigger>
+
+          <DialogContent className="border-border bg-card text-foreground sm:max-w-[440px]">
+            <span className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-primary via-primary-soft to-transparent" />
+            <DialogHeader>
+              <DialogTitle>Session {index + 1}</DialogTitle>
+              <DialogDescription className="text-muted-foreground">
+                {course?.id?.toUpperCase()} · {course?.title}
+              </DialogDescription>
+            </DialogHeader>
+
+            <form onSubmit={onSubmit} className="space-y-4">
+              <div className="space-y-1.5">
+                <Label className="text-xs text-muted-foreground">Title</Label>
+                <Input
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  className="h-11 border-border bg-foreground/[0.04] text-sm text-foreground placeholder:text-muted-foreground/50 focus-visible:border-primary/60 focus-visible:ring-primary/20"
                 />
-                
-                <FormField
-                    control={form.control}
-                    name="recording"
-                    render={({ field }) => (
-                    <FormItem>
-                        <FormLabel className='font-semibold'>Recording Link</FormLabel>
-                        <FormControl>
-                        <Input className='md:h-12 h-10 text-sm' {...field} />
-                        </FormControl>
-                        <FormDescription>
-                        </FormDescription>
-                        <FormMessage/>
-                    </FormItem>)}
+              </div>
+
+              <div className="space-y-1.5">
+                <Label className="text-xs text-muted-foreground">Recording link</Label>
+                <Input
+                  value={recording}
+                  onChange={(e) => setRecording(e.target.value)}
+                  className="h-11 border-border bg-foreground/[0.04] text-sm text-foreground placeholder:text-muted-foreground/50 focus-visible:border-primary/60 focus-visible:ring-primary/20"
                 />
+              </div>
 
-                {recording.length > 2 ?
-                 <iframe className='w-[100%] h-16 rounded shadow-lg' width="10" height="10" src={recording} title={title} frameBorder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen></iframe> 
-                : <p className='text-center py-2 text-muted-foreground text-sm'>Recording unavailable</p>}
+              {recording.length > 6 && (
+                <iframe
+                  className="w-full rounded-xl border border-border"
+                  height="160"
+                  src={recording}
+                  title={title}
+                  frameBorder="0"
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                  allowFullScreen
+                />
+              )}
 
-                {isLoading ? 
-                    <Button>
-                        <Loader2 className='animate-spin'/>
-                    </Button>
-                    : <Button type="submit" className='text-xs'>Update</Button>}
-                </form>
-                
-                </Form>
-                <DialogFooter>
-                
-                </DialogFooter>
-                </DialogContent>
-            </Dialog>   
-            <ModuleCard lecture={lecture} index={index} course={course}/>
-            </div>
-        </Card>
-    )
-}
+              <button
+                type="submit"
+                disabled={saving}
+                className="flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-primary text-sm font-medium text-white transition hover:brightness-90 disabled:opacity-60"
+              >
+                {saving && <Loader2 size={15} className="animate-spin" />}
+                Update session
+              </button>
+            </form>
+          </DialogContent>
+        </Dialog>
+      </div>
+    </motion.div>
+  );
+};
 
-export default LectureCard
+export default LectureCard;

@@ -1,119 +1,142 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import axios from "axios";
-import BatchCard from "@/app/components/BatchCard";
-import Loading from "@/app/components/Loading";
-import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
-import { useRouter } from "next/navigation";
-import BatchForm from "@/app/components/BatchForm";
 import { motion, AnimatePresence } from "framer-motion";
+import { Plus } from "lucide-react";
+import { toast } from "sonner";
+
+import BatchCard from "@/app/components/BatchCard";
+import BatchForm from "@/app/components/BatchForm";
+import { Button, EmptyState, PageHero, Skeleton, SegmentedTabs } from "@/app/components/fints/Index";
+
+const byStartDate = (a, b) => new Date(a.startDate) - new Date(b.startDate);
 
 const Batches = () => {
   const [batches, setBatches] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [newBatch, setNewBatch] = useState(false);
-  const [filtereBatches, setFilteredBatches] = useState([]); 
-  const [ selectedCourse, setSelectedCourse ] = useState("all")
-  const router = useRouter();
+  const [selectedCourse, setSelectedCourse] = useState("all");
+
+
+  const getBatches = useCallback(async (signal) => {
+    try {
+      const { data } = await axios.get("/api/batch", { signal });
+      setBatches([...data].sort(byStartDate));
+    } catch (error) {
+      if (axios.isCancel(error)) return;
+      toast.error(error?.response?.data?.message || error?.message || "Unable to load batches");
+    } finally {
+      if (!signal?.aborted) setIsLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
-    getBatches();
-  }, []);
-  
+    const controller = new AbortController();
+    getBatches(controller.signal);
+    return () => controller.abort();
+  }, [getBatches]);
 
-  const getBatches = async () => 
-  {
-    try 
-    {
-      const url = `/api/batch`;
-      const response = await axios.get(url);
-      const sortedBatches = response.data.sort(
-        (a, b) => new Date(a.startDate) - new Date(b.startDate)
-      );
-      setBatches(sortedBatches);
-      setFilteredBatches(sortedBatches)
-    } catch (error) {
-      toast(error.message);
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const removeBatch = async (id) => 
-  {
+  const removeBatch = async (id) => {
     try {
-      const url = `/api/batch/${id}`;
-      await axios.delete(url);
-      setBatches((prevBatches) => prevBatches.filter((batch) => batch._id !== id));
+      await axios.delete(`/api/batch/${id}`);
+      setBatches((prev) => prev.filter((batch) => batch._id !== id));
+      toast.success("Batch removed");
     } catch (error) {
-      console.log(error);
+      toast.error(error?.response?.data?.message || error?.message || "Unable to remove batch");
     }
   };
 
-  const handleFilter = (type) =>
-  {
-    setSelectedCourse(type);
-    
-    if(type === 'all')
-    {
-      const sortedBatches = batches.sort(
-      (a, b) => new Date(a.startDate) - new Date(b.startDate));
-      setFilteredBatches(sortedBatches)
-    }
-    else
-    {
-      const filtereBatches = batches.filter((batch)=> batch.course.id === type);
-      setFilteredBatches(filtereBatches)
-    }
-  }
+  const filters = useMemo(() => {
+    const ids = [...new Set(batches.map((b) => b?.course?.id).filter(Boolean))];
+    return [
+      { id: "all", label: "All", count: batches.length },
+      ...ids.map((id) => ({
+        id,
+        label: id.toUpperCase(),
+        count: batches.filter((b) => b?.course?.id === id).length,
+      })),
+    ];
+  }, [batches]);
 
-  if (isLoading) return <Loading />;
+  const filteredBatches = useMemo(() => {
+    return batches.filter((b) => selectedCourse === "all" || b?.course?.id === selectedCourse);
+  }, [batches, selectedCourse]);
 
   return (
-    <motion.div 
-      className="space-y-4"
+    <motion.main
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       transition={{ duration: 0.5 }}
+      className="relative mx-auto w-full max-w-[1400px] text-foreground"
     >
-      <div className="flex justify-between items-center">
-      <BatchForm newBatch={newBatch} setNewBatch={setNewBatch} getBatches={getBatches}/>
-      <div className="flex space-x-2">
-        {selectedCourse !== 'all' && <Button onClick={()=> handleFilter("all")}>All</Button>}
-        {selectedCourse !== 'cams' && <Button onClick={()=> handleFilter("cams")}>CAMS</Button>}
-        {selectedCourse !== 'cgss' && <Button onClick={()=> handleFilter("cgss")}>CGSS</Button>}
-      </div>
-      </div>
+      <PageHero
+        pill="Administration / Batches"
+        title="Training"
+        highlight="batches."
+        description="Create, manage and organise upcoming compliance training batches."
+        stat={batches.length > 0 ? { value: batches.length, label: batches.length === 1 ? "batch" : "batches" } : null}
+        action={
+          <Button arrow onClick={() => setNewBatch(true)}>
+            <Plus size={16} />
+            New batch
+          </Button>
+        }
+      />
 
-      <motion.div 
-        className="grid lg:grid-cols-4 md:grid-cols-2 grid-cols-1 gap-4"
-        initial="hidden"
-        animate="visible"
-        variants={{
-          hidden: { opacity: 0 },
-          visible: { opacity: 1, transition: { staggerChildren: 0.1 } },
-        }}
-      >
-        <AnimatePresence>
-          {filtereBatches.map((batch) => (
-            <motion.div
-              key={batch._id}
-              variants={{
-                hidden: { opacity: 0, y: 20 },
-                visible: { opacity: 1, y: 0 },
-                exit: { opacity: 0, scale: 0.9 },
-              }}
-              transition={{ duration: 0.3 }}
-              whileHover={{ scale: 1.02 }}
-            >
-              <BatchCard type="batch" level="admin" batch={batch} removeBatch={removeBatch} />
+      {/* controls */}
+      <section className="relative mb-6 mt-2">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <SegmentedTabs
+            ariaLabel="Filter batches by course"
+            value={selectedCourse}
+            onChange={setSelectedCourse}
+            items={filters.map((f) => ({ value: f.id, label: f.label, count: f.count }))}
+          />
+
+        </div>
+      </section>
+
+      {/* grid */}
+      <section className="relative pb-10">
+        {isLoading ? (
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
+            {Array.from({ length: 8 }).map((_, i) => <Skeleton key={i} className="h-64" />)}
+          </div>
+        ) : filteredBatches.length === 0 ? (
+          <EmptyState
+            icon={CalendarClock}
+            title="No batches found"
+            description="Try another filter or create a new batch."
+            action={
+              <Button onClick={() => setNewBatch(true)}>New batch</Button>
+            }
+          />
+        ) : (
+          <>
+            <motion.div layout className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
+              <AnimatePresence mode="popLayout">
+                {filteredBatches.map((batch, index) => (
+                  <motion.div
+                    key={batch._id}
+                    layout
+                    initial={{ opacity: 0, y: 20 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, scale: 0.96 }}
+                    transition={{ duration: 0.35, delay: Math.min(index * 0.04, 0.4) }}
+                    className="h-full"
+                  >
+                    <BatchCard type="batch" level="admin" batch={batch} removeBatch={removeBatch} />
+                  </motion.div>
+                ))}
+              </AnimatePresence>
             </motion.div>
-          ))}
-        </AnimatePresence>
-      </motion.div>
-    </motion.div>
+          </>
+        )}
+      </section>
+
+      <BatchForm newBatch={newBatch} setNewBatch={setNewBatch} getBatches={getBatches} />
+    </motion.main>
   );
 };
 

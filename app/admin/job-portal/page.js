@@ -1,10 +1,10 @@
 'use client'
 
 import JobForm from "@/app/components/JobForm";
-import Loading from "@/app/components/Loading"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { PageHero, Skeleton } from "@/app/components/fints/Index";
 import { FormatDate } from "@/utility/FormatDate";
 import axios from "axios";
 import { Suspense, useEffect, useState } from "react"
@@ -61,12 +61,15 @@ const Page = () =>
         return <Loading/>
 
     return(
-        <div className="space-y-4">
-            <div>
-                <h1 className="font-semibold text-lg">Listed Jobs</h1>
-                <p className="text-xs text-muted-foreground">Last updated {FormatDate(jobs[jobs.length-1].createdAt)}</p>
-            </div>
-            <Button onClick={()=> router.push('/job-portal')}>Post Job</Button>
+        <div className="relative mx-auto w-full max-w-[90rem] space-y-8 text-foreground">
+            <PageHero
+                pill="Job portal"
+                title="Listed"
+                highlight="jobs."
+                description="Manage job listings and track applicant interest."
+                stat={jobs ? { value: jobs.length, label: jobs.length === 1 ? "listing" : "listings" } : null}
+                action={<Button onClick={() => router.push('/job-portal')}>Post job</Button>}
+            />
             <div className="grid lg:grid-cols-2 grid-cols-1 gap-4">
             {jobs.map((job)=>
             (

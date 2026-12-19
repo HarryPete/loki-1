@@ -1,229 +1,289 @@
-'use client'
+"use client";
 
-import { useParams, usePathname, useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
-import axios from 'axios';
-import Lecturecard from '@/app/components/LectureCard';
-import { toast } from 'sonner';
-import Loading from '@/app/components/Loading';
-import { Card } from '@/components/ui/card';
-import Image from 'next/image';
-import Rating from '@/app/components/Rating';
-import defaultDP from '../../../../assets/defaultDP.png'
-import CourseDetail from '@/app/components/CourseDetail';
-import { FormatDate } from '@/utility/FormatDate';
-import { Textarea } from '@/components/ui/textarea';
-import deleteIcon from '../../../../assets/delete.png'
-import SessionCard from '@/app/components/SessionCard';
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
-import { Loader2 } from 'lucide-react'
-import { Button } from '@/components/ui/button'
-import { motion } from "framer-motion";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { usePathname } from "next/navigation";
+import axios from "axios";
+import Image from "next/image";
+import { toast } from "sonner";
+import { AnimatePresence, motion } from "framer-motion";
+import { Loader2, MessageSquare, PlayCircle, Pencil, Star } from "lucide-react";
+import LectureCard from "@/app/components/LectureCard";
+import Rating from "@/app/components/Rating";
+import { FormatDate } from "@/utility/FormatDate";
+import defaultDP from "@/assets/defaultDP.png";
+import { Textarea } from "@/components/ui/textarea";
+import { Button } from "@/components/ui/button";
 import {
-    Form,
-    FormControl,
-    FormDescription,
-    FormField,
-    FormItem,
-    FormLabel,
-    FormMessage,
-    FormMessageeFormMessage} from "@/components/ui/form"
-    import { Input } from "@/components/ui/input"
-import { zodResolver } from "@hookform/resolvers/zod"
-import { z } from "zod"
-import { useForm } from "react-hook-form"
-import {
-    Tooltip,
-    TooltipContent,
-    TooltipProvider,
-    TooltipTrigger,
-} from "@/components/ui/tooltip" 
-import material from '@/assets/material.png'
-import LectureCard from '@/app/components/LectureCard';
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { EmptyState, ErrorState, Pill, Skeleton, SegmentedTabs } from "@/app/components/fints/Index";
 
+const SKIP = new Set(['and', '&', 'the', 'of', 'in', 'for', 'a', 'an', 'to', 'with', 'simulation', 'training', 'next-generation', 'expert'])
+const getInitials = (title) => title.split(/[\s\-]+/).filter(w => !SKIP.has(w.toLowerCase())).slice(0, 3).map(w => w[0].toUpperCase()).join('')
 
-const formSchema = z.object({
-    recording: z.string().min(7, {
-      message: "Invalid title",
-    })    
-})
+const Course = () => {
+  const pathname = usePathname();
+  const courseId = pathname.split("/")[3];
 
-const Course = () =>
-{
-    const [ course, setCourse ] = useState(null);
-    const [ isLoading,setIsLoading ] = useState(true);
-    const pathname = usePathname();
-    const courseId = pathname.split('/')[3];
-    const [ selectedFeedback, setSelectedFeedback] = useState(null);
-    const [ userFeedback, setUserFeedback ] = useState('');
-    const [activeTab, setActiveTab] = useState("sessions");
-    
-    const form = useForm({
-        resolver: zodResolver(formSchema),
-        defaultValues: 
-        {
-            recording: "",
-        }
-    })
+  const [course, setCourse] = useState(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
+  const [activeTab, setActiveTab] = useState("sessions");
+  const [selected, setSelected] = useState(null);
+  const [userFeedback, setUserFeedback] = useState("");
+  const [saving, setSaving] = useState(null);
 
-    const tabs = 
-    [
-        { id: "sessions", label: "Sessions", count: course?.lectures?.length },
-        { id: "feedbacks", label: "Feedbacks", count: course?.feedbacks?.length} 
-    ];
+  const getCourse = useCallback(
+    async (signal) => {
+      try {
+        const { data } = await axios.get(`/api/course/${courseId}`, { signal });
+        setCourse(data);
+        setFailed(false);
+      } catch (error) {
+        if (axios.isCancel(error)) return;
+        setFailed(true);
+        toast.error(error.message);
+      } finally {
+        if (!signal?.aborted) setIsLoading(false);
+      }
+    },
+    [courseId]
+  );
 
-async function onSubmit(data) 
-{
-    try
-    {
-        setIsLoading(true)
-        const url = '/api/course'
-        const response = await axios.post(url, data);
-        toast(response.data.message);
-    }   
-    catch(error)
-    {
-        console.log(error)
+  useEffect(() => {
+    const controller = new AbortController();
+    getCourse(controller.signal);
+    return () => controller.abort();
+  }, [getCourse]);
+
+  const handleUpdate = async (type) => {
+    if (!selected) return;
+    try {
+      setSaving(type);
+      const { data } = await axios.put(`/api/feedback/${selected._id}`, {
+        comment: userFeedback,
+        type,
+        courseId: course._id,
+      });
+      toast.success(data.message);
+      setSelected(null);
+      await getCourse();
+    } catch (error) {
+      toast.error(error.message);
+    } finally {
+      setSaving(null);
     }
-    finally
-    {
-        setIsLoading(false)
-    }
-}
+  };
 
-    useEffect(()=>
-    {
-       getCourse();
-    },[])
+  const average = useMemo(() => {
+    const rated = (course?.feedbacks ?? []).filter((f) => typeof f.rating === "number");
+    if (!rated.length) return null;
+    return (rated.reduce((s, f) => s + f.rating, 0) / rated.length).toFixed(1);
+  }, [course]);
 
-    const getCourse = async () =>
-    {
-        try
-        {
-            const url = `/api/course/${courseId}`
-            const response = await axios.get(url);
-            setCourse(response.data);
-        }
-        catch(error)
-        {
-            toast.error(error.message)
-        }
-        finally
-        {
-            setIsLoading(false)
-        }
-    }
+  if (isLoading) return (
+    <div className="space-y-5" aria-busy="true">
+      <Skeleton className="h-64 rounded-3xl" />
+      <Skeleton className="h-14 max-w-sm rounded-full" />
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+        {[0, 1, 2].map((i) => <Skeleton key={i} className="h-44" />)}
+      </div>
+    </div>
+  );
 
-    const handleUpdate = async (id, type) =>
-    {
-        try
-        {
-            const feedbackDetails = { comment: userFeedback, type, courseId: course._id}
-            const url = `/api/feedback/${id}`
-            const response = await axios.put(url, feedbackDetails)
-            toast.success(response.data.message)
-            getCourse();
-        }
-        catch(error)
-        {
-            toast.error(error.message)
-        }
-    }
+  if (failed || !course) {
+    return <ErrorState title="Couldn't load this course" onRetry={() => getCourse()} />;
+  }
 
-    const handleDelete = async (id) =>
-    {
-        try
-        {
-            const url = `/api/feedback/${id}`
-            const response = await axios.delete(url, { courseId: course._id})
-            toast.success(response.data.message);
-            // getCourse()
-        }
-        catch(error)
-        {
-            toast.error(error.message)
-        }
-    }
+  const lectures = course.lectures ?? [];
+  const feedbacks = course.feedbacks ?? [];
+  const initials = getInitials(course.title);
 
-    if(isLoading)
-        return <Loading/>
+  const tabs = [
+    { id: "sessions", label: "Sessions", count: lectures.length, icon: PlayCircle },
+    { id: "feedbacks", label: "Feedbacks", count: feedbacks.length, icon: MessageSquare },
+  ];
 
-    return(
-        <div className='space-y-4 md:text-sm text-xs leading-relaxed'>
+  return (
+    <div className="space-y-6 text-sm leading-relaxed text-foreground">
+      {/* header card */}
+      <motion.section
+        initial={{ opacity: 0, y: 16 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+        className="relative overflow-hidden rounded-3xl border border-border bg-card"
+      >
+        <span className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-primary to-transparent" />
+        <div className="pointer-events-none absolute inset-0" style={{ background: 'radial-gradient(55% 90% at 90% 0%, hsl(var(--primary) / 0.18), transparent 70%)' }} />
 
-            <div className='flex flex-col text-sm md:text-base h-[50vh] rounded-xl text-white justify-center items-center relative'  style={{backgroundImage: course.id === 'cams' ? "radial-gradient(164.75% 100% at 50% 0, #334155 0, #0f172a 48.73%)" : "radial-gradient(164.75% 100% at 50% 0, #834155 0, #3f172a 98.73%)"}}>
-                <Image className='object-cover rounded-xl h-48 w-fit' src={course.imageURL} alt={course.title} height={100} width={100}/>
-                <div className='md:text-xl md:bottom-12 text-lg absolute bottom-4 px-8 w-full text-center space-y-2 mb-2 z-50'>
-                    <p className='font-semibold'>{course.title}</p>
-                </div>
+        <div className="relative flex flex-col gap-6 p-6 sm:p-8 md:flex-row md:items-center md:gap-10 lg:p-10">
+          {/* monogram */}
+          <div className="relative flex h-32 w-32 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-primary/15 bg-primary/10">
+            <div className="pointer-events-none absolute inset-0 opacity-[0.06]" style={{ backgroundImage: 'linear-gradient(hsl(var(--primary)) 1px, transparent 1px), linear-gradient(90deg, hsl(var(--primary)) 1px, transparent 1px)', backgroundSize: '20px 20px' }} />
+            <div className="pointer-events-none absolute inset-0" style={{ background: 'radial-gradient(ellipse at center, hsl(var(--primary) / 0.25), transparent 70%)' }} />
+            <span className="relative z-10 select-none font-bold text-white" style={{ fontSize: initials.length > 2 ? '2rem' : '2.5rem', textShadow: '0 0 24px hsl(var(--primary) / 0.5)' }}>
+              {initials}
+            </span>
+          </div>
+
+          <div className="min-w-0">
+            <Pill className="mb-4">{course.level ?? 'FINTS Academy'}</Pill>
+            <h1 className="text-h2 text-foreground">{course.title}</h1>
+            <p className="mt-2 text-sm text-muted-foreground line-clamp-2">{course.description}</p>
+
+            <div className="mt-5 flex flex-wrap items-center gap-2">
+              <span className="rounded-full border border-border bg-foreground/[0.05] px-3 py-1.5 text-xs text-muted-foreground">{lectures.length} sessions</span>
+              <span className="rounded-full border border-border bg-foreground/[0.05] px-3 py-1.5 text-xs text-muted-foreground">{feedbacks.length} feedbacks</span>
+              {average && (
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/30 bg-primary/10 px-3 py-1.5 text-xs text-primary">
+                  <Star size={11} className="fill-current" /> {average} avg
+                </span>
+              )}
             </div>
-
-            <div className='grid grid-cols-2 gap-4'>
-            {tabs.map((tab) => 
-            (
-                <div key={tab.id} className="flex gap-2 relative">
-                    <button className={`w-full flex flex-col justify-between items-center p-4 space-y-2 relative pl-6 rounded-lg transition-all duration-300 ${activeTab === tab.id ? "bg-yellow-400" : "bg-neutral-100 hover:bg-gray-200"}`} onClick={() => setActiveTab(tab.id)}>
-                        <p className="font-semibold md:text-base text-sm">{tab.label}</p>
-                        <p className="">{tab.count}</p>
-                    </button>
-                </div>))
-            }
-            </div>
-
-            {activeTab === 'sessions' && 
-            <div className="w-full grid lg:grid-cols-3 md:grid-cols-2 grid-cols-1 gap-4">
-                {course.lectures.map((lecture, index) => 
-                (
-                    <LectureCard lecture={lecture} index={index} key={lecture._id} course={course}/>
-                ))}
-            </div>}
-
-            {activeTab === 'feedbacks' &&
-            <div className="grid xl:grid-cols-3 lg:grid-cols-2 grid-cols-1 gap-4">
-            {course.feedbacks.map((feed)=>
-            (
-                <Card key={feed._id} className='p-5 bg-neutral-50 flex justify-between items-center relative'>
-                    <div className='flex items-center gap-2'>
-                        <Image className="h-8 w-8 object-cover rounded-full object-top" src={feed.user?.imageURL ? feed.user?.imageURL  : defaultDP } alt='user' width={100} height={100}/>
-                        <p className="">{feed.user.name}</p>
-                    </div>
-                    <div className="">
-                        <Dialog open={selectedFeedback === feed._id} onOpenChange={()=> setSelectedFeedback(null)}>
-                            
-                            <div className='flex items-center gap-3' >
-                                <Button className='h-6' 
-                                onClick={()=> 
-                                {
-                                    setUserFeedback(feed.comment)
-                                    setSelectedFeedback(feed._id)
-                                }}>Edit</Button>
-                                
-                            </div>
-
-                            <DialogContent className="sm:max-w-[425px]">
-                            <DialogHeader>
-                                <DialogTitle>Edit feedback</DialogTitle>
-                                <DialogDescription>
-                                Feedback submitted on {FormatDate(feed.updatedAt)}
-                                </DialogDescription>
-                            </DialogHeader>
-                                <div className='space-y-1 flex flex-col items-center'>
-                                <p className="text-sm font-semibold">{feed.user.name}</p>
-                                <Rating value={feed.rating}/>
-                                </div>
-                                <Textarea className='p-2 min-h-36' value={userFeedback} onChange={(e)=> setUserFeedback(e.target.value)}/>
-                                <div className='grid grid-cols-2 gap-2'>
-                                    <Button onClick={()=> handleUpdate(feed._id, "edit")}>Update</Button>
-                                    <Button variant="outline" onClick={()=> handleUpdate(feed._id, "delete")}>Delete</Button>
-                                </div>
-                            </DialogContent>
-                        </Dialog>
-                    </div>
-                </Card> 
-            ))}
-            </div>}
+          </div>
         </div>
-    )
-}
+      </motion.section>
 
-export default Course
+      {/* tabs */}
+      <SegmentedTabs
+        ariaLabel="Course sections"
+        value={activeTab}
+        onChange={setActiveTab}
+        items={tabs.map((t) => ({ value: t.id, label: t.label, icon: t.icon, count: t.count }))}
+      />
+
+      {/* content */}
+      <AnimatePresence mode="wait">
+        {activeTab === "sessions" ? (
+          <motion.div
+            key="sessions"
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.3 }}
+          >
+            {lectures.length ? (
+              <div className="space-y-2.5">
+                {lectures.map((lecture, index) => (
+                  <LectureCard lecture={lecture} index={index} key={lecture._id} course={course} />
+                ))}
+              </div>
+            ) : (
+              <EmptyState icon={PlayCircle} title="No sessions yet." />
+            )}
+          </motion.div>
+        ) : (
+          <motion.div
+            key="feedbacks"
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.3 }}
+          >
+            {feedbacks.length ? (
+              <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 xl:grid-cols-3">
+                {feedbacks.map((feed, i) => (
+                  <motion.div
+                    key={feed._id}
+                    initial={{ opacity: 0, y: 16 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: i * 0.05, duration: 0.4 }}
+                    className="group flex flex-col justify-between gap-4 rounded-2xl border border-border bg-foreground/[0.025] p-5 transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/35"
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex min-w-0 items-center gap-3">
+                        <Image
+                          className="size-10 shrink-0 rounded-full border border-border object-cover object-top"
+                          src={feed.user?.imageURL || defaultDP}
+                          alt=""
+                          width={80}
+                          height={80}
+                        />
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-medium text-foreground">{feed.user?.name}</p>
+                          <p className="text-xs text-muted-foreground">{FormatDate(feed.updatedAt)}</p>
+                        </div>
+                      </div>
+
+                      <button
+                        onClick={() => {
+                          setUserFeedback(feed.comment ?? "");
+                          setSelected(feed);
+                        }}
+                        className="flex shrink-0 items-center gap-1.5 rounded-full border border-border bg-foreground/[0.04] px-3 py-1.5 text-xs text-muted-foreground outline-none transition hover:border-primary/50 hover:bg-primary/10 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+                      >
+                        <Pencil size={12} />
+                        Edit
+                      </button>
+                    </div>
+
+                    <Rating value={feed.rating} />
+
+                    {feed.comment && (
+                      <p className="line-clamp-3 text-sm leading-6 text-muted-foreground">{feed.comment}</p>
+                    )}
+                  </motion.div>
+                ))}
+              </div>
+            ) : (
+              <EmptyState icon={MessageSquare} title="No feedback yet." />
+            )}
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* edit dialog */}
+      <Dialog open={!!selected} onOpenChange={(open) => !open && !saving && setSelected(null)}>
+        <DialogContent className="border-border bg-card text-foreground sm:max-w-[440px]">
+          <DialogHeader>
+            <DialogTitle className="text-foreground">Edit feedback</DialogTitle>
+            <DialogDescription className="text-muted-foreground">
+              {selected ? `Submitted on ${FormatDate(selected.updatedAt)}` : ""}
+            </DialogDescription>
+          </DialogHeader>
+
+          {selected && (
+            <>
+              <div className="flex flex-col items-center gap-1.5">
+                <p className="text-sm font-medium">{selected.user?.name}</p>
+                <Rating value={selected.rating} />
+              </div>
+
+              <Textarea
+                className="min-h-36 border-border bg-foreground/[0.04] p-3 text-foreground placeholder:text-muted-foreground/50 focus-visible:border-primary/60 focus-visible:ring-primary/30"
+                value={userFeedback}
+                onChange={(e) => setUserFeedback(e.target.value)}
+              />
+
+              <div className="grid grid-cols-2 gap-2">
+                <Button
+                  disabled={!!saving}
+                  onClick={() => handleUpdate("edit")}
+                  className="bg-primary text-white hover:brightness-90"
+                >
+                  {saving === "edit" && <Loader2 className="mr-2 size-4 animate-spin" />}
+                  Update
+                </Button>
+                <Button
+                  variant="outline"
+                  disabled={!!saving}
+                  onClick={() => handleUpdate("delete")}
+                  className="border-border bg-transparent text-muted-foreground hover:border-primary/50 hover:bg-primary/10 hover:text-foreground"
+                >
+                  {saving === "delete" && <Loader2 className="mr-2 size-4 animate-spin" />}
+                  Delete
+                </Button>
+              </div>
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+};
+
+export default Course;

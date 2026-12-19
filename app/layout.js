@@ -3,6 +3,7 @@ import "./globals.css";
 import SessionWrapper from "./SessionWrappper";
 import { Toaster } from "sonner";
 import ReduxProvider from "./ReduxProvider";
+import { ThemeProvider } from "@/app/components/fints/ThemeProvider";
 
 
 export const metadata = 
@@ -57,18 +58,39 @@ export default async function RootLayout({ children })
 {
 
   return (
-    <html lang="en">
-      <meta name="keywords" content="Fints AML, CAMS, CGSS, AML, Compliance"/>
-      <meta property="og:title" content="FINTS AML - FinCrime Trusted Source AML"/>  
-      <meta property="og:description" content="FINTS AML offers  high-quality materials, live interactive classes and practice sessions, all crafted by industry expert to clear CAMS & CGSS. Explore our resources and insights to combat financial crime effectively."/>
-      <meta property="og:image" content="fintsAML"/>
-      {/* <meta property="og:url" content="https://www.fintsacademy.com"/> */}
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        <meta name="keywords" content="Fints AML, CAMS, CGSS, AML, Compliance"/>
+        <meta property="og:title" content="FINTS AML - FinCrime Trusted Source AML"/>
+        <meta property="og:description" content="FINTS AML offers  high-quality materials, live interactive classes and practice sessions, all crafted by industry expert to clear CAMS & CGSS. Explore our resources and insights to combat financial crime effectively."/>
+        <meta property="og:image" content="fintsAML"/>
+      </head>
       <SessionWrapper>
           <ReduxProvider>
+          <ThemeProvider>
           <body className={poppins.className}>
+            <script
+              dangerouslySetInnerHTML={{
+                __html: `(function(){var t=localStorage.getItem('fints-theme');if(t!=='light'){document.documentElement.classList.add('dark');}})()`,
+              }}
+            />
             {children}
-            <Toaster toastOptions={{ style:{backgroundColor : 'white', color: 'var(--primary-color)', boxShadow:'var(--box-shadow)', padding: '20px ', fontSize: '15px', border:'0'}}}/> 
+            <Toaster
+                position="bottom-right"
+                toastOptions={{
+                    style: {
+                        background: 'hsl(var(--card))',
+                        color: 'hsl(var(--foreground))',
+                        border: '1px solid hsl(var(--border))',
+                        borderRadius: '14px',
+                        fontSize: '13px',
+                        padding: '12px 16px',
+                        boxShadow: '0 8px 32px rgba(0,0,0,0.18)',
+                    },
+                }}
+            />
           </body>
+          </ThemeProvider>
           </ReduxProvider>
       </SessionWrapper>
     </html>

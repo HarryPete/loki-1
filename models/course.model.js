@@ -50,7 +50,21 @@ const courseSchema = new Schema({
     [{
         type: Schema.Types.ObjectId,
         ref: 'Quiz'
-    }]
+    }],
+    simulations:
+    [{
+        type: Schema.Types.ObjectId,
+        ref: 'Simulation'
+    }],
+    level:
+    {
+        type: String
+    },
+    isCorporateTraining:
+    {
+        type: Boolean,
+        default: false
+    }
 },{timestamps: true})
 
 export const Course = mongoose.models?.Course || mongoose.model('Course', courseSchema);; 

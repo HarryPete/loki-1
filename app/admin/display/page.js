@@ -1,10 +1,18 @@
 'use client'
 
+import { PageHero } from "@/app/components/fints/Index";
+
 const Display = () =>
 {
     return(
-        <div className="text-center">
-            This route is under construction ~ Abhishek
+        <div className="relative mx-auto w-full max-w-[90rem] space-y-8 text-foreground">
+            <PageHero
+                pill="Platform display"
+                title="Display"
+                highlight="settings."
+                description="Manage platform display configuration and public-facing content."
+            />
+            <p className="text-center text-muted-foreground">This route is under construction.</p>
         </div>
     )
 }

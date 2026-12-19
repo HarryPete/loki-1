@@ -1,6 +1,6 @@
 'use client'
 
-import Loading from "@/app/components/Loading";
+import { PageHero } from "@/app/components/fints/Index";
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -112,11 +112,14 @@ const Users = () =>
 
     return(
             
-        <div className="space-y-4">
-            {/* <div className='rounded-xl p-4 text-white space-y-2' style={{ backgroundImage: "radial-gradient(164.75% 100% at 50% 0, #334155 0, #0f172a 48.73%)"}}>
-                <h1 className="font-semibold">Fintsters</h1>
-                <p className="text-xs">{users.length}</p>
-            </div> */}
+        <div className="relative mx-auto w-full max-w-[90rem] space-y-6 text-foreground">
+            <PageHero
+                pill="Enrollment records"
+                title="Student"
+                highlight="enrollments."
+                description="Search and manage all course enrollments across training batches."
+                stat={filteredusers ? { value: filteredusers.length, label: filteredusers.length === 1 ? "enrollment" : "enrollments" } : null}
+            />
             <div className="relative pb-4">
                 <Input className='p-6 px-4 rounded-lg bg-neutral-50' onChange={(e)=> handleChange(e)} placeholder='Search'/>
                 <span className="absolute right-4 top-6 translate-y-[-50%] font-semibold cursor-pointer" onClick={()=> setFilteredUsers(users)}>x</span>

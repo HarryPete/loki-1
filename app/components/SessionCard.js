@@ -1,101 +1,100 @@
+"use client";
 
-import material from '@/assets/material.png'
-import complete from '@/assets/success-icon.png'
-import pending from '@/assets/pending.png'
-import Image from 'next/image'
-import { Card } from '@/components/ui/card'
-import {
-    Tooltip,
-    TooltipContent,
-    TooltipProvider,
-    TooltipTrigger,
-} from "@/components/ui/tooltip"  
-import { Label } from '@/components/ui/label'
-import { Switch } from '@/components/ui/switch'
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
-import { Loader2 } from 'lucide-react'
-import { Button } from '@/components/ui/button'
-import {
-    Form,
-    FormControl,
-    FormDescription,
-    FormField,
-    FormItem,
-    FormLabel,
-    FormMessage,
-    FormMessageeFormMessage} from "@/components/ui/form"
-    import { Input } from "@/components/ui/input"
-import { zodResolver } from "@hookform/resolvers/zod"
-import { z } from "zod"
-import { useState } from 'react'
-import { useForm } from "react-hook-form"
-import { toast } from 'sonner'
-import axios from 'axios'
+import { AnimatePresence, motion } from "framer-motion";
+import { Check } from "lucide-react";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
 
-    const formSchema = z.object({
-      recording: z.string().min(7, {
-        message: "Invalid title",
-      })
-    })
+const SessionCard = ({ session, index, updateSessionStatus, level }) => {
+  const isCompleted = session.status === "Completed";
 
-const SessionCard = ({session, index, updateSessionStatus, level}) =>
-{
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 12 }}
+      animate={{ opacity: 1, y: 0 }}
+      whileHover={{ y: -2 }}
+      transition={{ duration: 0.35, delay: Math.min(index * 0.04, 0.4), ease: [0.22, 1, 0.36, 1] }}
+      className="group relative overflow-hidden rounded-2xl border border-border bg-foreground/[0.025] p-4 transition-colors duration-300 hover:border-primary/30 hover:bg-foreground/[0.04] sm:p-5"
+    >
+      <span
+        className={`absolute left-0 top-0 h-full w-0.5 transition-all duration-500 ${
+          isCompleted ? "bg-gradient-to-b from-primary to-transparent" : "bg-border"
+        }`}
+      />
 
-    const [ isLoading, setIsLoading ] = useState(false);
-    
-        const form = useForm({
-                resolver: zodResolver(formSchema),
-                defaultValues: 
-                {
-                    recording: ""
-                },
-            })
+      <div className="flex items-center justify-between gap-4">
+        <div className="flex min-w-0 items-center gap-4">
+          <div
+            className={`relative flex size-11 shrink-0 items-center justify-center rounded-xl border transition-all duration-500 ${
+              isCompleted
+                ? "border-primary bg-primary shadow-glow"
+                : "border-border bg-foreground/[0.04]"
+            }`}
+          >
+            <AnimatePresence mode="wait" initial={false}>
+              {isCompleted ? (
+                <motion.span
+                  key="done"
+                  initial={{ scale: 0, rotate: -90 }}
+                  animate={{ scale: 1, rotate: 0 }}
+                  exit={{ scale: 0 }}
+                  transition={{ type: "spring", stiffness: 400, damping: 18 }}
+                >
+                  <Check size={18} className="text-white" strokeWidth={2.5} />
+                </motion.span>
+              ) : (
+                <motion.span
+                  key="num"
+                  initial={{ scale: 0.6, opacity: 0 }}
+                  animate={{ scale: 1, opacity: 1 }}
+                  exit={{ scale: 0.6, opacity: 0 }}
+                  className="text-sm font-semibold tabular-nums text-muted-foreground"
+                >
+                  {index + 1}
+                </motion.span>
+              )}
+            </AnimatePresence>
+          </div>
 
-    async function onSubmit(data) 
-    {
-        try
-        {
-            setIsLoading(true)
-            const url = '/api/course'
-            const response = await axios.post(url, data);
-            toast(response.data.message);
-        }   
-        catch(error)
-        {
-            console.log(error)
-        }
-        finally
-        {
-            setIsLoading(true)
-        }
-    }
+          <div className="min-w-0">
+            <p className="text-xs text-primary-soft">Session {index + 1}</p>
+            <p className="mt-1 truncate text-sm font-medium text-foreground/80 transition-colors duration-300 group-hover:text-foreground sm:text-base">
+              {session?.lecture?.title || "Untitled session"}
+            </p>
+          </div>
+        </div>
 
-    return(
-        <Card className='flex justify-between items-center p-6 bg-blue-50'>
-            <div className='flex items-center gap-2'>
-                <TooltipProvider>
-                <Tooltip>
-                    <TooltipTrigger><Image className='h-6 w-fit' src={material} alt='agenda'/></TooltipTrigger>
-                    <TooltipContent>
-                        <p>{session.lecture.title}</p>
-                    </TooltipContent>
-                </Tooltip>
-                </TooltipProvider>
-                <p>Session {index+1}</p>   
-            </div>
-            
-            {level === "admin" ? 
+        {level === "admin" ? (
+          <div className="flex shrink-0 items-center gap-3 rounded-full border border-border bg-foreground/[0.03] py-1.5 pl-4 pr-2">
+            <Label className={`hidden text-sm sm:block ${isCompleted ? "text-primary-soft" : "text-muted-foreground"}`}>
+              {isCompleted ? "Completed" : "Upcoming"}
+            </Label>
+            <Switch
+              checked={isCompleted}
+              onCheckedChange={() => updateSessionStatus(session._id, session.status)}
+              aria-label={`Mark session ${index + 1} as ${isCompleted ? "upcoming" : "completed"}`}
+              className="data-[state=checked]:bg-primary"
+            />
+          </div>
+        ) : (
+          <span
+            className={`flex shrink-0 items-center gap-2 rounded-full border px-3.5 py-1.5 text-xs font-medium ${
+              isCompleted
+                ? "border-primary/30 bg-primary/10 text-primary-soft"
+                : "border-border bg-foreground/[0.03] text-muted-foreground"
+            }`}
+          >
+            <span
+              className={`size-1.5 rounded-full ${
+                isCompleted ? "bg-primary shadow-glow-sm" : "bg-foreground/25"
+              }`}
+            />
+            {session.status}
+          </span>
+        )}
+      </div>
+    </motion.div>
+  );
+};
 
-            <div className='flex items-center gap-2'>
-                 <Switch checked={session.status === "Completed"}  onCheckedChange={()=> updateSessionStatus(session._id, session.status)}/>
-                <Label className='md:text-sm text-xs' >{session.status}</Label>
-            </div> : 
-            <div className='flex items-center'>
-                <p>{session.status}</p>
-                <Image className='h-6 w-fit' src={session.status === 'Upcoming' ? pending : complete} alt='img'/>
-            </div>}
-        </Card>
-    )
-}
-
-export default SessionCard
+export default SessionCard;

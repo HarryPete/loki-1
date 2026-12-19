@@ -1,59 +1,122 @@
+"use client";
 
-import { usePathname, useRouter } from 'next/navigation';
-import Image from 'next/image';
-import { FormatDate } from '@/utility/FormatDate';
-import deleteIcon from '@/assets/delete.png'
-import axios from 'axios';
-import { toast } from 'sonner';
-import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
-import Link from 'next/link';
-import {
-    AlertDialog,
-    AlertDialogAction,
-    AlertDialogCancel,
-    AlertDialogContent,
-    AlertDialogDescription,
-    AlertDialogFooter,
-    AlertDialogHeader,
-    AlertDialogTitle,
-    AlertDialogTrigger,
-  } from "@/components/ui/alert-dialog"
+import { usePathname, useRouter } from "next/navigation";
+import Image from "next/image";
+import { motion } from "framer-motion";
+import { ArrowUpRight, CalendarDays } from "lucide-react";
+import { FormatDate } from "@/utility/FormatDate";
+import axios from "axios";
+import { toast } from "sonner";
 
-const BatchCard = ({type, level, enrollment, batch, participants, removeBatch, batchId}) =>
-{
+const BatchCard = ({ type, level, enrollment, batch, participants, removeBatch, batchId }) => {
     const router = useRouter();
     const pathname = usePathname();
 
-    const deleteBatch = async () =>
-    {
-        try
-        {
-            const url = `/api/batch/${batch._id}`
-            await axios.delete(url)
+    const deleteBatch = async () => {
+        try {
+            await axios.delete(`/api/batch/${batch._id}`);
+            if (removeBatch) removeBatch(batch._id);
+        } catch (error) {
+            toast.error(error?.response?.data?.message || error?.message || "Unable to delete batch");
         }
-        catch(error)
-        {
-            toast(error)
+    };
+
+    const checkAccess = () => {
+        if (batch.access) {
+            router.push(`/course/${batch.course.id}?eId=${enrollment._id}`);
+        } else {
+            toast.error("Access Denied");
         }
-    }
+    };
 
-    const checkAccess = () =>
-    {
-        if(batch.access)
-            return router.push(`/course/${batch.course.id}?eId=${enrollment._id}`)
-        else
-            toast('Access Denied')
-    }
+    const handleClick = () => {
+        if (level === "admin") {
+            if (type === "batch") {
+                router.push(`/admin/batches/${batch.title}`);
+            } else {
+                router.push(`${pathname}/${batchId}`);
+            }
+        } else {
+            checkAccess();
+        }
+    };
 
-    return(
-        <div className='space-y-2 relative cursor-pointer ' onClick={()=>  {level === 'admin' ? (type === 'batch' ? router.push(`/admin/batches/${batch.title}`) : `${pathname}/${batchId}`) : checkAccess()}}>
-            <div className='rounded-xl h-48 p-4 flex flex-col justify-center items-center shadow-md' style={{backgroundImage: batch.course.id === 'cams' ? "radial-gradient(164.75% 100% at 50% 0, #334155 0, #0f172a 48.73%)" : "radial-gradient(164.75% 100% at 50% 0, #834155 0, #3f172a 98.73%)"}}>
-                <Image className='rounded-full object-cover h-28' src={batch.course.imageURL} alt={batch.title} height={100} width={100}/>
-                {level === 'admin' ? <h1  className='text-neutral-100 font-semibold'>{batch.title.split('-')[1]}</h1> : <p className='bg-gray-300 p-1 rounded text-xs '>{FormatDate(batch.startDate) +' - ' +FormatDate(batch.endDate)}</p>}
+    const batchName = batch?.title?.split("-")?.[1]?.trim() || batch?.title || "Training Batch";
+
+    return (
+        <motion.div
+            whileHover={{ y: -4 }}
+            whileTap={{ scale: 0.98 }}
+            transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+            onClick={handleClick}
+            className="group relative h-full cursor-pointer"
+        >
+            <div className="relative flex min-h-[330px] h-full flex-col overflow-hidden rounded-[1.35rem] border border-border bg-card p-6 transition-all duration-500 group-hover:border-primary/30 group-hover:shadow-[0_20px_60px_rgba(0,0,0,0.15)]">
+                {/* Top accent line */}
+                <div className="absolute left-0 right-0 top-0 h-px bg-gradient-to-r from-primary via-primary-soft to-primary/20" />
+
+                {/* Hover glow */}
+                <div className="pointer-events-none absolute -right-24 -top-24 size-52 rounded-full bg-primary/[0.06] blur-[70px] opacity-0 transition-opacity duration-500 group-hover:opacity-100" />
+
+                {/* Course image */}
+                <div className="relative flex h-[175px] w-full items-center justify-center overflow-hidden rounded-xl border border-border bg-foreground/[0.04] transition-all duration-500 group-hover:border-primary/20">
+                    <div
+                        className="pointer-events-none absolute inset-0"
+                        style={{ background: "radial-gradient(circle at center, hsl(var(--primary) / 0.08), transparent 68%)" }}
+                    />
+                    <Image
+                        src={batch.course.imageURL}
+                        alt={batch.title}
+                        width={150}
+                        height={150}
+                        className="relative z-10 h-28 w-auto object-contain transition-transform duration-500 group-hover:scale-105"
+                    />
+                </div>
+
+                {/* Content */}
+                <div className="relative mt-5 flex flex-1 flex-col">
+                    <div className="flex items-start justify-between gap-4">
+                        <div className="min-w-0">
+                            <p className="mb-2 bg-gradient-to-r from-primary to-primary/60 bg-clip-text text-[0.55rem] font-medium uppercase tracking-[0.25em] text-transparent">
+                                {batch?.course?.id?.toUpperCase()}
+                            </p>
+                            <h2 className="truncate text-xl font-medium tracking-[-0.04em] text-foreground/90 transition-colors duration-300 group-hover:text-foreground">
+                                {batchName}
+                            </h2>
+                        </div>
+
+                        <div className="flex size-9 shrink-0 items-center justify-center rounded-full border border-border bg-foreground/[0.015] transition-all duration-500 group-hover:border-primary/25 group-hover:bg-primary/[0.06]">
+                            <ArrowUpRight
+                                size={16}
+                                strokeWidth={1.35}
+                                className="text-muted-foreground transition-all duration-500 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-primary-soft"
+                            />
+                        </div>
+                    </div>
+
+                    {level !== "admin" && (
+                        <div className="mt-auto flex items-center gap-2 pt-6">
+                            <CalendarDays size={14} strokeWidth={1.4} className="text-primary-soft" />
+                            <span className="text-xs text-muted-foreground">
+                                {FormatDate(batch.startDate)}
+                                {" — "}
+                                {FormatDate(batch.endDate)}
+                            </span>
+                        </div>
+                    )}
+
+                    {level === "admin" && (
+                        <div className="mt-auto flex items-center gap-2 pt-6">
+                            <span className="size-1.5 rounded-full bg-primary shadow-glow-sm" />
+                            <span className="text-[0.55rem] uppercase tracking-[0.2em] text-muted-foreground/50">
+                                Manage batch
+                            </span>
+                        </div>
+                    )}
+                </div>
             </div>
-        </div>
-    )
-}
+        </motion.div>
+    );
+};
 
-export default BatchCard
+export default BatchCard;

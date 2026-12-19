@@ -2,8 +2,300 @@
 @tailwind components;
 @tailwind utilities;
 
+/* =============================================================================
+   FINTS design tokens
+   - Colors are HSL channels ("H S% L%") so Tailwind can add opacity:
+       bg-primary, bg-primary/20, text-muted-foreground, border-border
+   - The site runs in dark mode: put className="dark" on <html>.
+   - Never write hex values, px font sizes or raw white/black in components.
+     Use the tokens below (see the mapping table in the hand-off notes).
+   ============================================================================= */
+
+@layer base {
+  /* ---------------------------------------------------------------- Light -- */
+  :root {
+    /* surfaces */
+    --background: 228 20% 98%;
+    --foreground: 228 24% 6%;
+    --card: 0 0% 100%;
+    --card-foreground: 228 24% 6%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 228 24% 6%;
+
+    /* brand */
+    --primary: 352 74% 40%;
+    --primary-foreground: 0 0% 100%;
+    --primary-hover: 352 74% 34%;
+    --primary-soft: 352 82% 55%; /* highlights, links, icons on tinted surfaces */
+
+    /* neutrals */
+    --secondary: 228 14% 94%;
+    --secondary-foreground: 228 24% 6%;
+    --muted: 228 14% 94%;
+    --muted-foreground: 225 8% 38%;
+    --subtle-foreground: 225 8% 55%; /* placeholders, disabled, tertiary text */
+    --accent: 228 14% 92%; /* hover surface */
+    --accent-foreground: 228 24% 6%;
+
+    /* status */
+    --destructive: 0 72% 48%;
+    --destructive-foreground: 0 0% 100%;
+    --success: 158 70% 30%;
+    --success-foreground: 0 0% 100%;
+    --warning: 38 92% 40%;
+    --warning-foreground: 0 0% 100%;
+    --info: 217 91% 50%;
+    --info-foreground: 0 0% 100%;
+
+    /* lines + focus */
+    --border: 228 12% 88%;
+    --input: 228 12% 86%;
+    --ring: 352 74% 40%;
+
+    /* accent gradient (headline highlights, progress fills) */
+    --gradient-from: 352 74% 40%;
+    --gradient-to: 352 76% 50%;
+
+    /* charts */
+    --chart-1: 352 74% 40%;
+    --chart-2: 352 82% 55%;
+    --chart-3: 38 92% 40%;
+    --chart-4: 158 70% 30%;
+    --chart-5: 239 70% 55%;
+  }
+
+  /* ----------------------------------------------------------------- Dark -- */
+  .dark {
+    --background: 228 24% 4%;
+    --foreground: 0 0% 96%;
+    --card: 223 21% 6%;
+    --card-foreground: 0 0% 96%;
+    --popover: 223 21% 7%;
+    --popover-foreground: 0 0% 96%;
+
+    --primary: 352 74% 43%; /* darker crimson matching logo */
+    --primary-foreground: 0 0% 100%;
+    --primary-hover: 352 74% 52%;
+    --primary-soft: 352 88% 68%;
+
+    --secondary: 225 14% 9%;
+    --secondary-foreground: 0 0% 96%;
+    --muted: 225 14% 9%;
+    --muted-foreground: 225 6% 62%;
+    --subtle-foreground: 225 6% 42%;
+    --accent: 225 14% 12%;
+    --accent-foreground: 0 0% 96%;
+
+    --destructive: 0 72% 52%;
+    --destructive-foreground: 0 0% 100%;
+    --success: 158 64% 52%;
+    --success-foreground: 160 84% 8%;
+    --warning: 43 96% 65%;
+    --warning-foreground: 36 90% 10%;
+    --info: 217 91% 68%;
+    --info-foreground: 222 47% 11%;
+
+    --border: 225 10% 14%;
+    --input: 225 10% 16%;
+    --ring: 352 88% 68%;
+
+    --gradient-from: 352 74% 43%;
+    --gradient-to: 352 77% 53%;
+
+    --chart-1: 352 74% 43%;
+    --chart-2: 352 88% 68%;
+    --chart-3: 43 96% 65%;
+    --chart-4: 158 64% 52%;
+    --chart-5: 239 84% 67%;
+  }
+
+  /* ----------------------------------------------- Mode-independent tokens -- */
+  :root {
+    /* radius: control = buttons and inputs, card = cards, panel = large containers */
+    --radius: 0.75rem;
+    --radius-control: 0.75rem;
+    --radius-card: 1rem;
+    --radius-panel: 1.5rem;
+
+    /* type scale (fluid). Used through Tailwind: text-display, text-h1 ... text-caption */
+    --fs-display: clamp(3rem, 8vw, 6rem);
+    --lh-display: 0.95;
+    --ls-display: -0.055em;
+    --fw-display: 600;
+
+    --fs-h1: clamp(2.5rem, 6vw, 5rem);
+    --lh-h1: 0.95;
+    --ls-h1: -0.05em;
+    --fw-h1: 600;
+
+    --fs-h2: clamp(1.875rem, 4.5vw, 3.75rem);
+    --lh-h2: 1.05;
+    --ls-h2: -0.04em;
+    --fw-h2: 700;
+
+    --fs-h3: clamp(1.5rem, 3vw, 2.25rem);
+    --lh-h3: 1.15;
+    --ls-h3: -0.03em;
+    --fw-h3: 500;
+
+    --fs-h4: clamp(1.125rem, 1.6vw, 1.5rem);
+    --lh-h4: 1.3;
+    --ls-h4: -0.02em;
+    --fw-h4: 500;
+
+    --fs-stat: clamp(2.25rem, 4vw, 3.5rem);
+    --lh-stat: 1;
+    --ls-stat: -0.04em;
+    --fw-stat: 600;
+
+    --fs-lead: clamp(1.0625rem, 1.8vw, 1.375rem);
+    --lh-lead: 1.65;
+
+    --fs-body: 1rem;
+    --lh-body: 1.75;
+
+    --fs-small: 0.875rem;
+    --lh-small: 1.6;
+
+    --fs-caption: 0.75rem;
+    --lh-caption: 1.5;
+
+    /* layout */
+    --container-max: 80rem;
+    --section-y: clamp(4rem, 8vw, 7rem); /* vertical padding of a page section */
+    --nav-offset: clamp(7rem, 9vw, 8rem); /* space under the fixed navbar */
+    --grid-size: clamp(3rem, 5vw, 4.5rem); /* background grid cell */
+
+    /* motion */
+    --ease-out-expo: cubic-bezier(0.22, 1, 0.36, 1);
+    --duration-fast: 150ms;
+    --duration-base: 300ms;
+    --duration-slow: 600ms;
+
+    /* elevation + glow */
+    --shadow-elevated: 0 24px 60px -20px hsl(0 0% 0% / 0.6);
+    --shadow-glow-sm: 0 0 20px hsl(var(--primary) / 0.45);
+    --shadow-glow: 0 0 32px hsl(var(--primary) / 0.4);
+    --shadow-glow-lg: 0 20px 50px -20px hsl(var(--primary) / 0.5);
+  }
+
+  /* ----------------------------------------------------- Base element rules -- */
+  /* Plain CSS on purpose: this layer works even before tailwind.config.js has
+     been updated with the type-scale utilities. */
+  * {
+    border-color: hsl(var(--border));
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+    scroll-behavior: smooth;
+  }
+
+  .dark {
+    color-scheme: dark;
+  }
+
+  body {
+    background-color: hsl(var(--background));
+    color: hsl(var(--foreground));
+    font-family: var(--font-sans), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    font-size: var(--fs-body);
+    line-height: var(--lh-body);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  h1 {
+    font-size: var(--fs-h1);
+    line-height: var(--lh-h1);
+    letter-spacing: var(--ls-h1);
+    font-weight: var(--fw-h1);
+  }
+  h2 {
+    font-size: var(--fs-h2);
+    line-height: var(--lh-h2);
+    letter-spacing: var(--ls-h2);
+    font-weight: var(--fw-h2);
+  }
+  h3 {
+    font-size: var(--fs-h3);
+    line-height: var(--lh-h3);
+    letter-spacing: var(--ls-h3);
+    font-weight: var(--fw-h3);
+  }
+  h4 {
+    font-size: var(--fs-h4);
+    line-height: var(--lh-h4);
+    letter-spacing: var(--ls-h4);
+    font-weight: var(--fw-h4);
+  }
+
+  ::selection {
+    background-color: hsl(var(--primary) / 0.3);
+    color: hsl(var(--foreground));
+  }
+
+  /* one consistent keyboard focus ring for everything, unless a component sets its own */
+  :focus-visible {
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: 2px;
+  }
+
+  ::placeholder {
+    color: hsl(var(--subtle-foreground));
+    opacity: 1;
+  }
+
+  /* thin dark scrollbars */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: hsl(var(--foreground) / 0.18) transparent;
+  }
+
+  /* respect reduced-motion everywhere, including libraries */
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+/* Layout wrapper. If your project already defines .page-container, keep yours
+   and delete this block. */
+@layer components {
+  .page-container {
+    width: 88%;
+    max-width: var(--container-max);
+    margin-inline: auto;
+  }
+}
+
+/* @tailwind base;
+@tailwind components;
+@tailwind utilities;
+
 body {
   font-family: Arial, Helvetica, sans-serif;
+}
+
+@layer components {
+  .page-container {
+    @apply mx-auto w-[90%] sm:w-[88%] lg:w-[84%] xl:w-[82%];
+  }
+}
+
+@theme {
+  --color-fints: #D4313D;
+  --color-fints-light: #E45A64;
+  --color-fints-dark: #B52631;
 }
 
 
@@ -93,7 +385,6 @@ body
     2px 2px 5px rgba(0, 0, 0, 0.1),
     4px 4px 10px rgba(0, 0, 0, 0.15), 
     6px 6px 15px rgba(0, 0, 0, 0.2);
-  /* --primary-bg: rgb(240, 240, 240); */
   --primary-border: rgb(82, 82, 82);
   --active-bg: #d3c7eb;
   --alert-color: #D4313D;
@@ -122,4 +413,4 @@ body
 ::-webkit-scrollbar-thumb:hover 
 {
   background: black;
-}
+} */

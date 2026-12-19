@@ -1,130 +1,133 @@
-import React, { useState } from 'react';
-import { motion } from 'framer-motion';
-import { ChevronDown, Plus, Minus } from 'lucide-react';
+"use client";
+
+import { useMemo, useState } from "react";
+import { Reveal } from "@/app/components/fints/Reveal";
+import { Pill } from "@/app/components/fints/Pill";
+import { SectionHeading } from "@/app/components/fints/SectionHeading";
+import { Accordion } from "@/app/components/fints/Accordion";
+import { SearchInput } from "@/app/components/fints/SearchInput";
+import { SegmentedTabs } from "@/app/components/fints/SegmentedTabs";
+import { Button } from "@/app/components/fints/Button";
+
+const faqs = [
+  {
+    question: "What is CAMS certification?",
+    answer:
+      "CAMS (Certified Anti-Money Laundering Specialist) is the global gold standard in AML certifications. It demonstrates your ability to detect and prevent money laundering and terrorist financing activities. The certification is awarded by ACAMS (Association of Certified Anti-Money Laundering Specialists).",
+    category: "CAMS",
+  },
+  {
+    question: "What are the CAMS exam requirements?",
+    answer:
+      "To qualify for the CAMS exam, you need: a bachelor's degree and 40 qualifying credits from work experience, or 3 years of relevant work experience in financial crime prevention. The exam consists of 120 multiple-choice questions to be completed in 3.5 hours.",
+    category: "CAMS",
+  },
+  {
+    question: "How much does CAMS certification cost?",
+    answer:
+      "CAMS certification costs include ACAMS membership ($295) and the CAMS Package ($1,695). This includes the exam fee, study materials, and one year of ACAMS membership. Prices may vary by region and promotional offers.",
+    category: "CAMS",
+  },
+  {
+    question: "What is CGSS certification?",
+    answer:
+      "CGSS (Certified Global Sanctions Specialist) is a professional certification that demonstrates expertise in global sanctions compliance. It focuses on sanctions screening, risk assessment, and regulatory requirements across different jurisdictions.",
+    category: "CGSS",
+  },
+];
+
+const ALL = "All";
+const categories = [ALL, ...new Set(faqs.map((f) => f.category))];
 
 const FAQ = () => {
-  const [openIndex, setOpenIndex] = useState(null);
-  const [selectedCategory, setSelectedCategory] = useState(null);
+  const [category, setCategory] = useState(ALL);
+  const [query, setQuery] = useState("");
 
-  const faqs = [
-    {
-      question: "What is CAMS certification?",
-      answer: "CAMS (Certified Anti-Money Laundering Specialist) is the global gold standard in AML certifications. It demonstrates your ability to detect and prevent money laundering and terrorist financing activities. The certification is awarded by ACAMS (Association of Certified Anti-Money Laundering Specialists).",
-      category: "CAMS"
-    },
-    {
-      question: "What are the CAMS exam requirements?",
-      answer: "To qualify for the CAMS exam, you need: a bachelor's degree and 40 qualifying credits from work experience, or 3 years of relevant work experience in financial crime prevention. The exam consists of 120 multiple-choice questions to be completed in 3.5 hours.",
-      category: "CAMS"
-    },
-    {
-      question: "How much does CAMS certification cost?",
-      answer: "CAMS certification costs include ACAMS membership ($295) and the CAMS Package ($1,695). This includes the exam fee, study materials, and one year of ACAMS membership. Prices may vary by region and promotional offers.",
-      category: "CAMS"
-    },
-    {
-      question: "What is CGSS certification?",
-      answer: "CGSS (Certified Global Sanctions Specialist) is a professional certification that demonstrates expertise in global sanctions compliance. It focuses on sanctions screening, risk assessment, and regulatory requirements across different jurisdictions.",
-      category: "CGSS"
-    }
-  ];
+  const counts = useMemo(
+    () =>
+      Object.fromEntries(
+        categories.map((c) => [c, c === ALL ? faqs.length : faqs.filter((f) => f.category === c).length])
+      ),
+    []
+  );
 
-  const categories = [...new Set(faqs.map(faq => faq.category))];
-  const filteredFaqs = selectedCategory ? faqs.filter(faq => faq.category === selectedCategory) : faqs;
+  const visible = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return faqs.filter(
+      (f) =>
+        (category === ALL || f.category === category) &&
+        (!q || f.question.toLowerCase().includes(q) || f.answer.toLowerCase().includes(q))
+    );
+  }, [category, query]);
+
+  const tabItems = categories.map((c) => ({ value: c, label: c, count: counts[c] }));
+
+  const accordionItems = visible.map((f) => ({
+    id: f.question,
+    title: f.question,
+    subtitle: f.category,
+    content: <p className="text-small leading-7 text-muted-foreground sm:text-body">{f.answer}</p>,
+  }));
 
   return (
-    <motion.div 
-      className="md:px-[10vw] px-[5vw] lg:py-12 md:py-8 py-6"
-      initial={{ opacity: 0, y: 30 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.8 }}
-      viewport={{ once: true }}
-    >
-      {/* Heading Animation */}
-      <motion.h2
-        className="text-xl md:text-5xl font-bold pb-12"
-        initial={{ opacity: 0, y: -20 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.6 }}
-        viewport={{ once: true }}
-      >
-        Frequently Asked Questions
-      </motion.h2>
+    <section className="relative overflow-hidden py-12 sm:py-16 md:py-20 lg:py-24">
+      <div
+        className="pointer-events-none absolute inset-0"
+        style={{
+          background: "radial-gradient(40% 40% at 15% 20%, hsl(var(--primary) / 0.09), transparent 70%)",
+        }}
+      />
 
-      {/* Category Pills */}
-      <motion.div 
-        className="flex flex-wrap gap-2 mb-8"
-        initial={{ opacity: 0, y: 20 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.6 }}
-        viewport={{ once: true }}
-      >
-        <span
-          onClick={() => setSelectedCategory(null)}
-          className={`px-4 py-2 rounded-full text-sm font-medium transition-all duration-300 cursor-pointer ${
-            selectedCategory === null 
-              ? 'text-white bg-gray-700' 
-              : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-          }`}
-        >
-          All
-        </span>
-        {categories.map((category) => (
-          <span
-            key={category}
-            onClick={() => setSelectedCategory(category)}
-            className={`px-4 py-2 rounded-full md:text-sm text-xs font-medium transition-all duration-300 cursor-pointer ${
-              selectedCategory === category 
-                ? 'text-white bg-gray-700' 
-                : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-            }`}
-          >
-            {category}
-          </span>
-        ))}
-      </motion.div>
+      <div className="page-container relative">
+        <div className="grid grid-cols-1 gap-10 lg:grid-cols-[0.8fr_1.2fr] lg:gap-16">
+          {/* sidebar */}
+          <Reveal className="self-start lg:sticky lg:top-28">
+            <SectionHeading
+              pill={<Pill>FAQ</Pill>}
+              title="Questions,"
+              highlight="answered."
+              description="Everything you need to know about FINTS certifications and learning programs."
+            />
 
-      {/* FAQ Items */}
-      <div className="space-y-4">
-        {filteredFaqs.map((faq, index) => {
-          const isOpen = openIndex === index;
-          return (
-            <motion.div
-              key={index}
-              className={`border border-gray-200 rounded-xl overflow-hidden bg-white transition-all duration-300 ${isOpen ? 'shadow-lg' : 'hover:shadow-md'}`}
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6, delay: index * 0.1 }}
-              viewport={{ once: true }}
-            >
-              <button
-                onClick={() => setOpenIndex(isOpen ? null : index)}
-                className="w-full p-6 text-left flex items-center justify-between gap-4 transition-colors duration-300 bg-white"
-              >
-                <div className="flex items-start gap-4">
-                  <div className={`w-8 h-8 rounded-lg flex items-center justify-center transition-all duration-300 ${isOpen ? 'bg-gray-700 text-white' : 'bg-gray-100 text-gray-500'}`}>
-                    {isOpen ? <Minus size={20} /> : <Plus size={20} />}
-                  </div>
-                  <h3 className={`font-semibold md:text-base text-sm transition-colors duration-300 ${isOpen ? '' : 'text-gray-900'}`}>
-                    {faq.question}
-                  </h3>
-                </div>
-                <ChevronDown className={`transform transition-transform duration-300 ${isOpen ? 'rotate-180' : 'text-gray-400'}`} />
-              </button>
-              
-              <div 
-                className="overflow-hidden transition-all duration-300 ease-in-out"
-                style={{ maxHeight: isOpen ? '200px' : '0', opacity: isOpen ? 1 : 0 }}
-              >
-                <div className="p-6 pt-0 text-gray-600 bg-gradient-to-b leading-loose from-gray-50 to-white">
-                  {faq.answer}
-                </div>
+            <SearchInput
+              value={query}
+              onChange={setQuery}
+              placeholder="Search questions"
+              className="mt-8"
+            />
+
+            <SegmentedTabs
+              items={tabItems}
+              value={category}
+              onChange={setCategory}
+              ariaLabel="Filter by category"
+              className="mt-4"
+            />
+          </Reveal>
+
+          {/* accordion */}
+          <div>
+            {accordionItems.length > 0 ? (
+              <Accordion
+                items={accordionItems}
+                defaultOpenId={faqs[0].question}
+              />
+            ) : (
+              <div className="rounded-2xl border border-dashed border-border p-10 text-center">
+                <p className="text-base text-muted-foreground">No questions match &ldquo;{query}&rdquo;.</p>
+                <Button
+                  variant="primary"
+                  className="mt-4"
+                  onClick={() => { setQuery(""); setCategory(ALL); }}
+                >
+                  Show all questions
+                </Button>
               </div>
-            </motion.div>
-          );
-        })}
+            )}
+          </div>
+        </div>
       </div>
-    </motion.div>
+    </section>
   );
 };
 

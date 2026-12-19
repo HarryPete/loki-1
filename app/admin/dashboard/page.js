@@ -1,69 +1,162 @@
 "use client";
 
-import { Card } from "@/components/ui/card";
-import Link from "next/link";
-import { motion } from "framer-motion";
+import { useMemo, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
 import { useSession } from "next-auth/react";
 import {
-  GraduationCap,
+  ArrowUpRight,
   BookOpen,
-  Users,
-  MessageSquare,
   Briefcase,
   ClipboardList,
   FileText,
+  GraduationCap,
   Group,
-  ScreenShare,
+  Inbox,
+  MessageSquare,
+  Paperclip,
   PersonStanding,
-  FileQuestion,
-  Paperclip
+  ScanSearch,
+  ScreenShare,
+  Users,
 } from "lucide-react";
 
+import {
+  Badge,
+  Button,
+  EmptyState,
+  IconTile,
+  PageHero,
+  SearchInput,
+  Skeleton,
+  SpotlightCard,
+} from "../../components/fints/Index";
+import WorkspaceLoader from "../../components/WorkspaceLoader";
+
 const routes = [
-  { id: 1, title: "Batches", route: "/admin/batches", icon: Group, roles: ["admin"] },
-  { id: 2, title: "Courses", route: "/admin/courses", icon: BookOpen, roles: ["admin"] },
-  { id: 3, title: "Display", route: "/admin/display", icon: ScreenShare, roles: ["admin"] },
-  { id: 4, title: "Enrollments", route: "/admin/enrollments", icon: ClipboardList, roles: ["admin"] },
-  { id: 5, title: "Forum", route: "/forum", icon: MessageSquare, roles: ["admin", "maintainer"] },
-  { id: 6, title: "Graduates", route: "/admin/graduates", icon: GraduationCap, roles: ["admin"] },
-  { id: 7, title: "Jobs Listing", route: "/jobs", icon: Briefcase, roles: ["admin", "maintainer", "user"] },
-  { id: 8, title: "Post Job", route: "/admin/postJob", icon: PersonStanding, roles: ["admin", "maintainer"] },
-  { id: 9, title: "Mock Tests", route: "/admin/mock-tests", icon: FileText, roles: ["admin"] },
-  { id: 10, title: "Profiles", route: "/admin/profiles", icon: Users, roles: ["admin"] },
-  { id: 11, title: "Articles", route: "/admin/articles", icon: Paperclip, roles: ["admin", "maintainer"] }
+  { id: 2, group: "Learning", title: "Courses", route: "/admin/courses", icon: BookOpen, roles: ["admin"], description: "Manage learning programs" },
+  { id: 1, group: "Learning", title: "Batches", route: "/admin/batches", icon: Group, roles: ["admin"], description: "Manage training batches" },
+  { id: 9, group: "Learning", title: "Mock Tests", route: "/admin/mock-tests", icon: FileText, roles: ["admin"], description: "Manage assessments" },
+  { id: 11, group: "Learning", title: "Articles", route: "/admin/articles", icon: Paperclip, roles: ["admin", "maintainer"], description: "Manage compliance content" },
+  { id: 4, group: "People", title: "Enrollments", route: "/admin/enrollments", icon: ClipboardList, roles: ["admin"], description: "Review student enrollments" },
+  { id: 6, group: "People", title: "Graduates", route: "/admin/graduates", icon: GraduationCap, roles: ["admin"], description: "Manage graduate records" },
+  { id: 10, group: "People", title: "Profiles", route: "/admin/profiles", icon: Users, roles: ["admin"], description: "Manage user profiles" },
+  { id: 5, group: "Community and careers", title: "Forum", route: "/forum", icon: MessageSquare, roles: ["admin", "maintainer"], description: "Community activity" },
+  { id: 7, group: "Community and careers", title: "Jobs", route: "/jobs", icon: Briefcase, roles: ["admin", "maintainer", "user"], description: "Career opportunities" },
+  { id: 8, group: "Community and careers", title: "Post Job", route: "/admin/postJob", icon: PersonStanding, roles: ["admin", "maintainer"], description: "Publish new opportunities" },
+  { id: 3, group: "Platform", title: "Display", route: "/admin/display", icon: ScreenShare, roles: ["admin"], description: "Manage platform display" },
+  { id: 12, group: "Platform", title: "FINTS 360", route: "/tool", icon: ScanSearch, roles: ["admin"], description: "AML tool — screen, accounts & transactions" },
 ];
+
+const ModuleCard = ({ item }) => {
+  const Icon = item.icon;
+
+  return (
+    <SpotlightCard href={item.route} className="h-full min-h-44">
+      <div className="flex h-full flex-col justify-between">
+        
+        <div className="flex items-start justify-between gap-4">
+          <IconTile icon={Icon} />
+          <ArrowUpRight className="size-5 text-subtle-foreground transition-transform duration-base group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-primary-soft" strokeWidth={1.6}/>
+        </div>
+
+        <div className="mt-8">
+          <h2 className="text-h4 text-foreground transition-colors duration-base group-hover:text-primary-soft">{item.title}</h2>
+          <p className="mt-1.5 text-small text-muted-foreground">{item.description}</p>
+        </div>
+
+      </div>
+    </SpotlightCard>
+  );
+};
+
+const DashboardSkeleton = () => (
+  <div className="grid w-full gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    {Array.from({ length: 8 }).map((_, index) => (
+      <Skeleton key={index} className="h-44" />
+    ))}
+  </div>
+);
 
 const Dashboard = () => {
   const { data, status } = useSession();
-  const role = data?.user?.role;
+  const [query, setQuery] = useState("");
 
-  if (status === "loading") {
-    return <div className="p-6 text-center">Loading...</div>;
-  }
+  // Replace with data?.user?.role when role comes from the session.
+  const role = "admin";
+  const firstName = data?.user?.name?.split(" ")[0];
+  const accessible = useMemo(
+    () => routes.filter((item) => item.roles.includes(role)),
+    [role]
+  );
 
-  const visibleRoutes = routes.filter((r) => r.roles.includes(role));
+  const filteredModules = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return accessible.filter(
+      (item) =>
+        !q ||
+        item.title.toLowerCase().includes(q) ||
+        item.description.toLowerCase().includes(q)
+    );
+  }, [accessible, query]);
+
+  if (status === "loading") return <WorkspaceLoader />;
 
   return (
-    <div className="grid lg:grid-cols-3 md:grid-cols-2 grid-cols-1 gap-6 p-6">
-      {visibleRoutes.map((data) => {
-        const Icon = data.icon;
-        return (
-          <Link href={data.route} key={data.id}>
+    <div className="space-y-8">
+      <PageHero
+        pill={
+          <>
+            FINTS administration
+            {role && <Badge variant="primary" className="ml-1 capitalize">{role}</Badge>}
+          </>
+        }
+        title="Admin"
+        highlight="workspace."
+        description={
+          firstName
+            ? `Welcome back, ${firstName}. Manage the platform, content, assessments and community.`
+            : "Manage the platform, content, assessments and community."
+        }
+        action={<SearchInput className="w-full lg:max-w-sm" value={query} onChange={setQuery} placeholder="Jump to a module" shortcut="/" />}
+      />
+
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <AnimatePresence mode="popLayout" initial={false}>
+          {filteredModules.map((item, index) => (
             <motion.div
-              whileHover={{ scale: 1.05 }}
-              whileTap={{ scale: 0.98 }}
-              initial={{ opacity: 0, y: 20 }}
+              key={item.id}
+              layout
+              initial={{ opacity: 0, y: 16 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.3 }}
+              exit={{ opacity: 0, scale: 0.96 }}
+              transition={{
+                duration: 0.4,
+                delay: Math.min(index * 0.04, 0.3),
+                ease: [0.22, 1, 0.36, 1],
+              }}
+              className="h-full"
             >
-              <Card className="p-6 bg-neutral-50 backdrop-blur-lg shadow-lg rounded-2xl text-center transition-all duration-300 hover:bg-yellow-400 flex flex-col items-center gap-3">
-                <Icon className="h-6 w-6 text-black/80" />
-                <span className="md:text-sm text-xs">{data.title}</span>
-              </Card>
+              <ModuleCard item={item} />
             </motion.div>
-          </Link>
-        );
-      })}
+          ))}
+        </AnimatePresence>
+      </div>
+
+      {!filteredModules.length && (
+        <EmptyState
+          icon={Inbox}
+          title={accessible.length ? `No modules match "${query}".` : "No modules are available for your role."}
+          description={query ? "Try a different search term or clear the current search." : "There are currently no modules available for this account."}
+          action={
+            query ? (
+              <Button variant="secondary" onClick={() => setQuery("")}>
+                Clear search
+              </Button>
+            ) : undefined
+          }
+        />
+      )}
+
     </div>
   );
 };
