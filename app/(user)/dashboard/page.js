@@ -9,7 +9,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { BookOpen, GraduationCap } from 'lucide-react'
 import BatchCard from '@/app/components/BatchCard'
 import WorkspaceLoader from '@/app/components/WorkspaceLoader'
-import { Badge, EmptyState, Pill } from '@/app/components/fints'
+import { Badge, EmptyState, Pill } from '@/app/components/fints/index'
 
 const getGreeting = () => {
     const h = new Date().getHours()

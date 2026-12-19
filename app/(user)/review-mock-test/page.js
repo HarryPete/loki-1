@@ -9,7 +9,7 @@ import { motion, AnimatePresence, useScroll, useTransform } from 'framer-motion'
 import { toPng } from 'html-to-image'
 import { Download, ArrowLeft } from 'lucide-react'
 import { QuestionCard } from '@/app/components/QuestionCard'
-import { Skeleton } from '@/app/components/fints'
+import { Skeleton } from '@/app/components/fints/index'
 import { FormatDate } from '@/utility/FormatDate'
 
 /* ─── constants ──────────────────────────────────────────────── */

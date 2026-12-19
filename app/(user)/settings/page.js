@@ -13,7 +13,7 @@ import defaultDP from '@/assets/defaultDP.png'
 import ProfileDetails from '@/app/components/ProfileDetails'
 import UpdateDisplayPicture from '@/app/components/UpdateDisplayPicture'
 import Feedback from '@/app/components/Feedback'
-import { Skeleton } from '@/app/components/fints'
+import { Skeleton } from '@/app/components/fints/index'
 
 /* ─── skeleton ───────────────────────────────────────────────── */
 const SettingsSkeleton = () => (

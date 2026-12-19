@@ -8,7 +8,7 @@ import { toPng } from 'html-to-image'
 import { toast } from 'sonner'
 import { motion } from 'framer-motion'
 import { Download, Loader2 } from 'lucide-react'
-import { ErrorState, Skeleton } from '@/app/components/fints'
+import { ErrorState, Skeleton } from '@/app/components/fints/index'
 
 import logo from '@/assets/fints.png'
 import trophy from '@/assets/trophy.png'

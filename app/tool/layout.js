@@ -1,7 +1,7 @@
 import { auth } from '@/auth'
 import { redirect } from 'next/navigation'
 import Navbar from '@/app/components/Navbar'
-import { PageShell } from '@/app/components/fints'
+import { PageShell } from '@/app/components/fints/index'
 
 export const metadata = {
     title: 'FINTS 360',

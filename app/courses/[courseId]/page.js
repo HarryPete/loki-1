@@ -14,7 +14,7 @@ import Navbar from "@/app/components/Navbar";
 import Footer from "@/app/components/Footer";
 import LectureCard from "@/app/components/LectureCard";
 import Rating from "@/app/components/Rating";
-import { EmptyState, ErrorState, PageShell, Pill, Skeleton, SegmentedTabs } from "@/app/components/fints";
+import { EmptyState, ErrorState, PageShell, Pill, Skeleton, SegmentedTabs } from "@/app/components/fints/index";
 
 const SKIP = new Set(['and', '&', 'the', 'of', 'in', 'for', 'a', 'an', 'to', 'with', 'simulation', 'training', 'next-generation', 'expert'])
 const getInitials = (title) => title.split(/[\s\-]+/).filter(w => !SKIP.has(w.toLowerCase())).slice(0, 3).map(w => w[0].toUpperCase()).join('')

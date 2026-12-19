@@ -5,7 +5,7 @@ import { toPng } from "html-to-image";
 import { toast } from "sonner";
 import { Download } from "lucide-react";
 import { FormatDate } from "@/utility/FormatDate";
-import { ProgressRing } from "@/app/components/fints";
+import { ProgressRing } from "@/app/components/fints/index";
 
 const MockTestBar = ({ mockData, correctAnswers }) => {
     const divRef = useRef(null);

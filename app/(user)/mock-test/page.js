@@ -10,7 +10,7 @@ import { useDispatch, useSelector } from 'react-redux'
 import { addAnswerTemplate, flagQuestion, updateAnswer, updateOptions, updateVerdict } from '@/store/slices/mockAnswerReducer'
 import { Checkbox } from '@/components/ui/checkbox'
 import { ArrowLeft, ArrowRight, Bookmark, BookmarkCheck, Check, Loader2, Save } from 'lucide-react'
-import { Skeleton } from '@/app/components/fints'
+import { Skeleton } from '@/app/components/fints/index'
 
 const MockSkeleton = () => (
     <div className="space-y-6" aria-busy="true" aria-label="Loading mock test">
