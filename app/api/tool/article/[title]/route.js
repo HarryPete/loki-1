@@ -11,9 +11,11 @@ export async function GET(req, {params})
     {
         await dbConnect();
 
-        const { title } = params;
-        const searchTitle = title.split('%').join(' ');
-        const article = await articleInstance.getArticleByTitle(searchTitle);
+        const { title } = await params;
+        const isObjectId = /^[a-f\d]{24}$/i.test(title);
+        const article = isObjectId
+            ? await articleInstance.getById(title)
+            : await articleInstance.findByTitle(title);
         return NextResponse.json(article);
     }
     catch(error)

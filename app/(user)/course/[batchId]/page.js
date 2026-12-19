@@ -12,7 +12,7 @@ import SessionCard from "@/app/components/SessionCard";
 import { EmptyState, ErrorState, Pill, Skeleton, SegmentedTabs } from "@/app/components/fints/index";
 
 const SKIP = new Set(['and', '&', 'the', 'of', 'in', 'for', 'a', 'an', 'to', 'with', 'simulation', 'training', 'next-generation', 'expert'])
-const getInitials = (title) => title?.split(/[\s\-]+/).filter(w => !SKIP.has(w.toLowerCase())).slice(0, 3).map(w => w[0].toUpperCase()).join('') ?? ''
+const getInitials = (title) => (title ?? '').split(/[\s\-]+/).filter(w => w && !SKIP.has(w.toLowerCase())).slice(0, 3).map(w => w[0].toUpperCase()).join('')
 
 const CourseSkeleton = () => (
     <div className="space-y-5" aria-busy="true">

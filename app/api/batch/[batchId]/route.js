@@ -12,7 +12,7 @@ export async function GET(req, {params})
         await dbConnect();
 
         const {batchId} = await params;
-        const batch = await batchInstance.findById(batchId);
+        const batch = await batchInstance.findByObjectId(batchId);
         return NextResponse.json(batch)
     }
     catch(error)

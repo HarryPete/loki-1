@@ -19,7 +19,7 @@ const ArticlePage = () => {
 
     async function getArticle() {
         try {
-            const { data } = await axios.get(`/api/article/${id}`)
+            const { data } = await axios.get(`/api/tool/article/${id}`)
             setArticle(data)
         } catch (error) {
             toast.error(error?.message ?? 'Failed to load article')

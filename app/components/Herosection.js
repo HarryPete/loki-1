@@ -56,8 +56,8 @@ const HeroSection = () => {
 
               <Reveal delay={0.4}>
                 <div className="mt-8 flex flex-col gap-3 sm:mt-9 sm:flex-row">
-                  <Button arrow>Explore learning</Button>
-                  <Button variant="secondary">Explore FINTS</Button>
+                  <Button href="/courses" arrow>Explore learning</Button>
+                  <Button href="/tool" variant="secondary">Explore FINTS</Button>
                 </div>
               </Reveal>
 

@@ -37,8 +37,25 @@ class batchService
             .populate({path: 'sessions', model: Session, populate: {path: 'lecture', model: Lecture}})
             .populate({path: 'mentor', model: Mentor})
             .populate({path: 'mocks', populate: [{ path: 'results', model: Test, populate: {path: 'enrollment', model: Enrollment, populate: {path: 'user', model: User}}}, { path: 'quiz', model: Quiz}] })
-            return batch 
-        } 
+            return batch
+        }
+        catch(error)
+        {
+            throw error
+        }
+    }
+
+    async findByObjectId(id)
+    {
+        try
+        {
+            const batch = await Batch.findById(id)
+            .populate({path: 'course', model: Course})
+            .populate({path: 'sessions', model: Session, populate: {path: 'lecture', model: Lecture}})
+            .populate({path: 'mentor', model: Mentor})
+            .populate({path: 'mocks', populate: [{ path: 'quiz', model: Quiz}] })
+            return batch
+        }
         catch(error)
         {
             throw error
