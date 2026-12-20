@@ -1,18 +1,40 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import { useParams, useRouter } from "next/navigation";
+import { Suspense, useCallback, useEffect, useState } from "react";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
+import { useSession } from "next-auth/react";
 import Link from "next/link";
 import axios from "axios";
 import { toast } from "sonner";
 import { AnimatePresence, motion } from "framer-motion";
-import { BookOpen, CalendarDays, ChevronRight, ClipboardList, ExternalLink, PlayCircle, Video } from "lucide-react";
+import { BookOpen, CalendarDays, ChevronRight, ClipboardList, ExternalLink, Loader2, PlayCircle, Video, X } from "lucide-react";
 import { FormatDate } from "@/utility/FormatDate";
 import SessionCard from "@/app/components/SessionCard";
 import { EmptyState, ErrorState, Pill, Skeleton, SegmentedTabs } from "@/app/components/fints/index";
 
 const SKIP = new Set(['and', '&', 'the', 'of', 'in', 'for', 'a', 'an', 'to', 'with', 'simulation', 'training', 'next-generation', 'expert'])
 const getInitials = (title) => (title ?? '').split(/[\s\-]+/).filter(w => w && !SKIP.has(w.toLowerCase())).slice(0, 3).map(w => w[0].toUpperCase()).join('')
+
+const YT_PARAMS = 'rel=0&modestbranding=1&iv_load_policy=3&color=white&showinfo=0';
+
+function toEmbedUrl(url) {
+    if (!url) return null;
+    try {
+        const u = new URL(url);
+        if ((u.hostname === 'www.youtube.com' || u.hostname === 'youtube.com') && u.pathname === '/watch') {
+            const v = u.searchParams.get('v');
+            if (v) return `https://www.youtube.com/embed/${v}?${YT_PARAMS}`;
+        }
+        if (u.hostname === 'youtu.be') {
+            const v = u.pathname.slice(1);
+            if (v) return `https://www.youtube.com/embed/${v}?${YT_PARAMS}`;
+        }
+        // Already embed or other provider — return as-is
+        return url;
+    } catch {
+        return url;
+    }
+}
 
 const CourseSkeleton = () => (
     <div className="space-y-5" aria-busy="true">
@@ -27,16 +49,47 @@ const CourseSkeleton = () => (
 const BatchPage = () => {
     const { batchId } = useParams();
     const router = useRouter();
+    const searchParams = useSearchParams();
+    const { data: session, status: authStatus } = useSession();
+    const urlEnrollmentId = searchParams.get("enrollmentId");
 
     const [batch, setBatch] = useState(null);
+    const [enrollment, setEnrollment] = useState(null);
+    const [enrollmentId, setEnrollmentId] = useState(urlEnrollmentId);
     const [isLoading, setIsLoading] = useState(true);
     const [failed, setFailed] = useState(false);
     const [activeTab, setActiveTab] = useState("sessions");
+    const [mockLoading, setMockLoading] = useState(null);
+    const [selectedSession, setSelectedSession] = useState(null);
 
     const load = useCallback(async (signal) => {
         try {
-            const { data } = await axios.get(`/api/batch/${batchId}`, { signal });
-            setBatch(data);
+            // Always fetch batch; also fetch user data to resolve enrollment if not in URL
+            const requests = [
+                axios.get(`/api/batch/${batchId}`, { signal }),
+                session?.user?.id ? axios.get(`/api/user/${session.user.id}`, { signal }) : Promise.resolve(null),
+            ];
+            const [batchRes, userRes] = await Promise.all(requests);
+            setBatch(batchRes.data);
+
+            // Find this user's enrollment for the current batch
+            const userEnrollments = userRes?.data?.enrollments ?? [];
+            const matched = userEnrollments.find(e => {
+                const eBatchId = e.batch?._id?.toString() ?? e.batch?.toString();
+                return eBatchId === batchId;
+            });
+
+            if (matched) {
+                const resolvedId = matched._id?.toString() ?? matched.toString();
+                setEnrollmentId(resolvedId);
+                // Fetch full enrollment doc (has mocks populated)
+                const enrollRes = await axios.get(`/api/enrollment/${resolvedId}`, { signal });
+                setEnrollment(enrollRes.data);
+            } else if (urlEnrollmentId) {
+                const enrollRes = await axios.get(`/api/enrollment/${urlEnrollmentId}`, { signal });
+                setEnrollment(enrollRes.data);
+            }
+
             setFailed(false);
         } catch (err) {
             if (axios.isCancel(err)) return;
@@ -45,13 +98,60 @@ const BatchPage = () => {
         } finally {
             if (!signal?.aborted) setIsLoading(false);
         }
-    }, [batchId]);
+    }, [batchId, session?.user?.id]);
 
     useEffect(() => {
+        if (authStatus === 'loading') return;
         const c = new AbortController();
         load(c.signal);
         return () => c.abort();
-    }, [load]);
+    }, [load, authStatus]);
+
+    const handleMockClick = async (mock) => {
+        if (mock.status === "Locked") {
+            toast.error("This mock test is locked.");
+            return;
+        }
+        if (!enrollmentId) {
+            toast.error("Enrollment not found.");
+            return;
+        }
+
+        // Find existing test for this enrollment in mock.results
+        const enrollmentMockIds = (enrollment?.mocks ?? []).map(m => m._id?.toString() ?? m.toString());
+        const mockResultIds = (mock.results ?? []).map(r => r._id?.toString() ?? r.toString());
+        const existingTestId = mockResultIds.find(id => enrollmentMockIds.includes(id));
+
+        if (existingTestId) {
+            try {
+                setMockLoading(mock._id);
+                const { data: testData } = await axios.get(`/api/assessment/${existingTestId}`);
+                const isCompleted = testData.status === 'Completed' && testData.answers?.length > 0;
+                router.push(`/mock-test?mockId=${existingTestId}${isCompleted ? '&review=true' : ''}`);
+            } catch {
+                router.push(`/mock-test?mockId=${existingTestId}`);
+            } finally {
+                setMockLoading(null);
+            }
+            return;
+        }
+
+        // Create new test
+        try {
+            setMockLoading(mock._id);
+            const { data } = await axios.post("/api/assessment", {
+                quizId: mock.quiz?._id ?? mock.quiz,
+                enrollmentId,
+                batchId,
+                id: mock.id,
+            });
+            router.push(`/mock-test?mockId=${data.testId}`);
+        } catch (err) {
+            toast.error(err?.response?.data?.error ?? err?.message ?? "Failed to start mock test.");
+        } finally {
+            setMockLoading(null);
+        }
+    };
 
     const sessions = batch?.sessions ?? [];
     const mocks = batch?.mocks?.filter(m => !m.hide) ?? [];
@@ -169,11 +269,46 @@ const BatchPage = () => {
             <AnimatePresence mode="wait">
                 {activeTab === "sessions" ? (
                     <motion.div key="sessions" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.3 }}>
+                        {/* Session video modal */}
+                        {selectedSession && (
+                            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4" onClick={() => setSelectedSession(null)}>
+                                <div className="relative w-full max-w-4xl" onClick={e => e.stopPropagation()}>
+                                    <div className="flex items-center justify-between rounded-t-2xl border border-b-0 border-border bg-card px-5 py-3">
+                                        <p className="text-sm font-medium text-foreground">{selectedSession.lecture?.title ?? 'Session Recording'}</p>
+                                        <button onClick={() => setSelectedSession(null)} className="flex size-7 items-center justify-center rounded-lg text-muted-foreground hover:text-foreground transition">
+                                            <X size={15} />
+                                        </button>
+                                    </div>
+                                    <div className="relative aspect-video w-full overflow-hidden rounded-b-2xl border border-border bg-black">
+                                        <iframe
+                                            src={toEmbedUrl(selectedSession.lecture?.recording)}
+                                            className="h-full w-full"
+                                            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                                            allowFullScreen
+                                        />
+                                        {/* Block YouTube logo/title overlay at top-left */}
+                                        <div className="absolute left-0 top-0 h-10 w-48 z-10" />
+                                        {/* Block YouTube watermark at bottom-right (above controls) */}
+                                        <div className="absolute bottom-12 right-0 h-10 w-32 z-10" />
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+
                         {sessions.length ? (
                             <div className="space-y-2.5">
-                                {sessions.map((session, index) => (
-                                    <SessionCard key={session._id} session={session} index={index} level="user" />
-                                ))}
+                                {sessions.map((session, index) => {
+                                    const recording = session?.lecture?.recording;
+                                    return (
+                                        <div
+                                            key={session._id}
+                                            onClick={() => recording && setSelectedSession(session)}
+                                            className={recording ? 'cursor-pointer' : ''}
+                                        >
+                                            <SessionCard session={session} index={index} level="user" />
+                                        </div>
+                                    );
+                                })}
                             </div>
                         ) : (
                             <EmptyState icon={PlayCircle} title="No sessions yet." description="Sessions will appear here once they're scheduled." />
@@ -183,31 +318,54 @@ const BatchPage = () => {
                     <motion.div key="mocks" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.3 }}>
                         {mocks.length ? (
                             <div className="space-y-2.5">
-                                {mocks.map((mock, i) => (
-                                    <motion.div
-                                        key={mock._id}
-                                        initial={{ opacity: 0, y: 12 }}
-                                        animate={{ opacity: 1, y: 0 }}
-                                        transition={{ delay: i * 0.04, duration: 0.35 }}
-                                        className="group relative overflow-hidden rounded-2xl border border-border bg-foreground/[0.025] p-4 sm:p-5 transition-colors duration-300 hover:border-primary/30 hover:bg-foreground/[0.04]"
-                                    >
-                                        <span className="absolute left-0 top-0 h-full w-0.5 bg-gradient-to-b from-primary to-transparent" />
-                                        <div className="flex items-center justify-between gap-4">
-                                            <div className="flex min-w-0 items-center gap-4">
-                                                <div className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-primary/30 bg-primary/10">
-                                                    <ClipboardList size={18} className="text-primary-soft" />
+                                {mocks.map((mock, i) => {
+                                    const enrollmentMocks = enrollment?.mocks ?? [];
+                                    const mockResultIds = (mock.results ?? []).map(r => r._id?.toString() ?? r.toString());
+                                    const takenTest = enrollmentMocks.find(m => mockResultIds.includes(m._id?.toString() ?? m.toString()));
+                                    const isCompleted = takenTest?.status === 'Completed';
+                                    const isInProgress = !!takenTest && !isCompleted;
+                                    const isLocked = mock.status === 'Locked';
+                                    const isClickable = !isLocked;
+
+                                    const statusLabel = isCompleted ? 'Attempted' : isInProgress ? 'In Progress' : mock.status;
+                                    const statusCls = isCompleted
+                                        ? 'bg-green-500/10 text-green-500'
+                                        : isInProgress
+                                        ? 'bg-amber-400/10 text-amber-400'
+                                        : isLocked
+                                        ? 'bg-foreground/[0.06] text-muted-foreground'
+                                        : 'bg-primary/10 text-primary';
+
+                                    return (
+                                        <motion.div
+                                            key={mock._id}
+                                            initial={{ opacity: 0, y: 12 }}
+                                            animate={{ opacity: 1, y: 0 }}
+                                            transition={{ delay: i * 0.04, duration: 0.35 }}
+                                            onClick={() => handleMockClick(mock)}
+                                            className={`group relative overflow-hidden rounded-2xl border border-border bg-foreground/[0.025] p-4 sm:p-5 transition-colors duration-300 hover:border-primary/30 hover:bg-foreground/[0.04] ${isClickable ? 'cursor-pointer' : 'cursor-not-allowed opacity-60'}`}
+                                        >
+                                            <span className="absolute left-0 top-0 h-full w-0.5 bg-gradient-to-b from-primary to-transparent" />
+                                            <div className="flex items-center justify-between gap-4">
+                                                <div className="flex min-w-0 items-center gap-4">
+                                                    <div className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-primary/30 bg-primary/10">
+                                                        {mockLoading === mock._id
+                                                            ? <Loader2 size={18} className="text-primary animate-spin" />
+                                                            : <ClipboardList size={18} className="text-primary-soft" />
+                                                        }
+                                                    </div>
+                                                    <div>
+                                                        <p className="text-xs text-primary-soft">Mock Test {mock.id}</p>
+                                                        <p className="mt-1 text-sm font-medium text-foreground/80">{mock.quiz?.title ?? `Mock ${mock.id}`}</p>
+                                                    </div>
                                                 </div>
-                                                <div>
-                                                    <p className="text-xs text-primary-soft">Mock Test {mock.id}</p>
-                                                    <p className="mt-1 text-sm font-medium text-foreground/80">{mock.quiz?.title ?? `Mock ${mock.id}`}</p>
-                                                </div>
+                                                <span className={`rounded-full px-3 py-1 text-xs font-medium ${statusCls}`}>
+                                                    {statusLabel}
+                                                </span>
                                             </div>
-                                            <span className={`rounded-full px-3 py-1 text-xs font-medium ${mock.status === 'Unlocked' ? 'bg-primary/10 text-primary' : 'bg-foreground/[0.06] text-muted-foreground'}`}>
-                                                {mock.status}
-                                            </span>
-                                        </div>
-                                    </motion.div>
-                                ))}
+                                        </motion.div>
+                                    );
+                                })}
                             </div>
                         ) : (
                             <EmptyState icon={ClipboardList} title="No mock tests yet." description="Mock tests will appear here once they're assigned." />
@@ -219,4 +377,10 @@ const BatchPage = () => {
     );
 };
 
-export default BatchPage;
+const BatchPageWrapper = () => (
+    <Suspense fallback={<CourseSkeleton />}>
+        <BatchPage />
+    </Suspense>
+);
+
+export default BatchPageWrapper;

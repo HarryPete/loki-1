@@ -20,7 +20,7 @@ export async function POST(req, res)
         const test = await testInstance.createNewTest(quizId, enrollmentId);
         await enrollmentInstance.assignMockTest(enrollmentId, test._id.toString())
         await batchInstance.updateMocks(batchId, id, test._id.toString())
-        return NextResponse.json({message: 'Mock Test Created'})
+        return NextResponse.json({message: 'Mock Test Created', testId: test._id.toString()})
     }
     catch(error)
     {

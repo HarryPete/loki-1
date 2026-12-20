@@ -10,7 +10,7 @@ import { Pill, Badge } from "@/app/components/fints/index"
 const navLinks = [
   { href: "/tool/web",          label: "Web Search",   icon: Globe },
   { href: "/tool/accounts",     label: "Accounts",     icon: Users },
-  { href: "/tool/transactions",  label: "Transactions", icon: ArrowRightLeft },
+
   { href: "/tool/accounts/kyc", label: "KYC Onboard",  icon: ClipboardCheck },
   { href: "/tool/screen",       label: "Screen",       icon: Shield },
 ]
