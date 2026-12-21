@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import logo from "@/assets/fints.png";
 import email from "@/assets/email.png";
 import linkedin from "@/assets/linkedin.png";
 import instagram from "@/assets/instagram.png";
@@ -150,7 +151,7 @@ const Footer = () => {
           <div className="relative px-7 pt-8 sm:px-10 md:px-14 lg:px-16">
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
               <p className="max-w-sm text-sm text-muted-foreground">
-                Financial crime compliance education &amp; consultancy.
+                Financial Crime Trusted Source FZC
               </p>
               <div className="flex items-center gap-4">
                 <p className="text-xs text-muted-foreground sm:text-sm">
@@ -166,13 +167,13 @@ const Footer = () => {
               </div>
             </div>
 
-            <Reveal className="pointer-events-none select-none overflow-hidden pt-2" aria-hidden="true">
-              <p className="-mb-[0.14em] text-center text-[28vw] font-semibold leading-[0.85] tracking-[-0.06em] sm:text-[22vw] lg:text-[17rem]">
-                <span className="bg-gradient-to-b from-foreground/30 to-foreground/0 bg-clip-text text-transparent">
-                  FINTS
-                </span>
-                <span className="text-primary">.</span>
-              </p>
+            <Reveal className="pointer-events-none select-none overflow-hidden pt-4 pb-2 flex justify-center" aria-hidden="true">
+              <Image
+                src={logo}
+                alt="FINTS"
+                className="w-[72vw] max-w-[900px] object-contain opacity-20"
+                style={{ mixBlendMode: "screen" }}
+              />
             </Reveal>
           </div>
         </Reveal>

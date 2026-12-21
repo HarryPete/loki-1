@@ -32,7 +32,7 @@ class batchService
         try
         {
             const batch = await Batch.findOne({title})
-            .populate({path: 'course', model: Course, populate:[{path: 'feedbacks', model: Feedback}, { path: 'mocks', model: Quiz}]})
+            .populate({path: 'course', model: Course, populate:[{path: 'feedbacks', model: Feedback}, { path: 'mocks', model: Quiz}, { path: 'lectures', model: Lecture}]})
             .populate({path: 'enrollments', model: Enrollment, populate: [{path: 'user', model: User}, {path: 'graduationBatch', model: Graduate}, {path: 'mocks', model: Test}]})
             .populate({path: 'sessions', model: Session, populate: {path: 'lecture', model: Lecture}})
             .populate({path: 'mentor', model: Mentor})
@@ -212,6 +212,18 @@ class batchService
         catch(error)
         {
             throw new Error('Failed to create session')
+        }
+    }
+
+    async bulkAddSessions(batchId, sessionIds)
+    {
+        try
+        {
+            return await Batch.findByIdAndUpdate(batchId, { $push: { sessions: { $each: sessionIds } } });
+        }
+        catch(error)
+        {
+            throw new Error('Failed to bulk add sessions')
         }
     }
 

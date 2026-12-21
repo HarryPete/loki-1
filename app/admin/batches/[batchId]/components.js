@@ -269,7 +269,7 @@ export const GraduationDialog = ({
 
 /* ── Mock test row with inline settings dialog ────────────────────── */
 export const MockRow = ({ mock, assigned, batch, checkBatchIndex, updateMock, router, pathname, index = 0 }) => {
-  const entry = batch.mocks[checkBatchIndex(mock.id)];
+  const entry = batch.mocks?.find(m => m.id === mock.id);
 
   return (
     <motion.div
@@ -340,13 +340,13 @@ export const MockRow = ({ mock, assigned, batch, checkBatchIndex, updateMock, ro
                   <div className="flex items-center justify-between rounded-xl border border-border bg-foreground/[0.03] p-4">
                     <div>
                       <p className="text-sm text-foreground/80">Retake</p>
-                      <p className="mt-1 text-xs text-muted-foreground">Allow students to retake</p>
+                      <p className="mt-1 text-xs text-muted-foreground">Allow students to retake this mock</p>
                     </div>
                     <Switch
                       className={SWITCH}
-                      checked={entry?.status === "Unlocked"}
+                      checked={!!entry?.allowRetake}
                       onCheckedChange={() =>
-                        updateMock(mock, mock.id, entry?.status === "Locked" ? "Unlocked" : "Locked", "retake", entry?.hide)
+                        updateMock(mock, mock.id, null, "allowRetake", null, entry?._id?.toString(), !entry?.allowRetake)
                       }
                     />
                   </div>

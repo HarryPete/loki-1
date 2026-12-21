@@ -61,6 +61,11 @@ const SessionCard = ({ session, index, updateSessionStatus, level }) => {
             <p className="mt-1 truncate text-sm font-medium text-foreground/80 transition-colors duration-300 group-hover:text-foreground sm:text-base">
               {session?.lecture?.title || "Untitled session"}
             </p>
+            {session?.lecture?._id && (
+              <p className="mt-0.5 truncate font-mono text-[10px] text-muted-foreground/50">
+                {session.lecture._id}
+              </p>
+            )}
           </div>
         </div>
 

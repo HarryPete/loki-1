@@ -12,14 +12,16 @@ export async function POST(req, { params }) {
     await dbConnect();
 
     const { title, courseId, mentor, startDate, endDate } = await req.json();
-    const newBatch = await batchInstance.addNewBatch(title, courseId, mentor, startDate, endDate);
-    const course = await courseInstance.getByCourseId(courseId);
+    const [newBatch, course] = await Promise.all([
+        batchInstance.addNewBatch(title, courseId, mentor, startDate, endDate),
+        courseInstance.getByCourseId(courseId),
+    ]);
 
-    // Sequentially process lectures in order
-    for (let i = 0; i < course.lectures.length; i++) {
-      const lecture = course.lectures[i];
-      const batchSession = await sessionInstance.addNewSession(i + 1, lecture._id);
-      await batchInstance.updateSessions(newBatch._id, batchSession._id);
+    if (course.lectures?.length) {
+        const lectureIds = course.lectures.map((l) => l._id);
+        const sessions = await sessionInstance.addManySessions(lectureIds);
+        const sessionIds = sessions.map((s) => s._id);
+        await batchInstance.bulkAddSessions(newBatch._id, sessionIds);
     }
 
     return NextResponse.json({ message: 'Batch added successfully' });

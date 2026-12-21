@@ -35,14 +35,14 @@ export const { handlers, signIn, signOut, auth } = NextAuth(
 
             return false
         },
-        async jwt({token, user, trigger})
+        async jwt({token, user, trigger, session: updateData})
         {
-            if (user) 
+            if (user)
             {
                 await dbConnect();
                 const isUserFound = await userInstance.findByEmail(user.email);
 
-                if (isUserFound) 
+                if (isUserFound)
                 {
                     token.id = isUserFound._id.toString();
                     token.role = isUserFound.role;
@@ -51,13 +51,45 @@ export const { handlers, signIn, signOut, auth } = NextAuth(
                     token.role = 'visitor';
             }
 
-            if (trigger === "update" && token.email) 
+            if (trigger === "update" && updateData?.impersonateId && token.role === 'admin')
+            {
+                await dbConnect();
+                const { User } = await import("./models/user.model");
+                const target = await User.findById(updateData.impersonateId).select('name email role');
+                if (target)
+                {
+                    token.impersonatedBy = token.id;
+                    token.impersonatedByName = token.name;
+                    token.id = target._id.toString();
+                    token.role = target.role;
+                    token.name = target.name;
+                    token.email = target.email;
+                }
+            }
+
+            if (trigger === "update" && updateData?.exitImpersonate && token.impersonatedBy)
+            {
+                await dbConnect();
+                const { User } = await import("./models/user.model");
+                const admin = await User.findById(token.impersonatedBy).select('name email role');
+                if (admin)
+                {
+                    token.id = token.impersonatedBy;
+                    token.role = admin.role;
+                    token.name = admin.name;
+                    token.email = admin.email;
+                }
+                token.impersonatedBy = undefined;
+                token.impersonatedByName = undefined;
+            }
+
+            if (trigger === "update" && !updateData?.impersonateId && !updateData?.exitImpersonate && token.email)
             {
                 await dbConnect();
                 const dbUser = await userInstance.findByEmail(token.email);
-                if (dbUser) 
+                if (dbUser)
                 {
-                    token.id = dbUser._id.toString(); // ✅ again, normalize
+                    token.id = dbUser._id.toString();
                     token.role = dbUser.role;
                 }
             }
@@ -69,6 +101,11 @@ export const { handlers, signIn, signOut, auth } = NextAuth(
             {
                 session.user.id = token.id
                 session.user.role = token.role
+                if (token.impersonatedBy)
+                {
+                    session.user.impersonatedBy = token.impersonatedBy;
+                    session.user.impersonatedByName = token.impersonatedByName;
+                }
             }
             return session
         },

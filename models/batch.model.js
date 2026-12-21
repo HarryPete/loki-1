@@ -39,6 +39,11 @@ const batchSchema = new Schema(
                 type: Boolean,
                 default : false
             },
+            allowRetake:
+            {
+                type: Boolean,
+                default: false
+            },
         }],
         enrollments:
         [{
@@ -88,6 +93,26 @@ const batchSchema = new Schema(
         endDate:
         {
             type: Date
+        },
+        allowRetake:
+        {
+            type: Boolean,
+            default: false
+        },
+        showOnHomepage:
+        {
+            type: Boolean,
+            default: false
+        },
+        featured:
+        {
+            type: Boolean,
+            default: false
+        },
+        description:
+        {
+            type: String,
+            default: ''
         }
     },
     {

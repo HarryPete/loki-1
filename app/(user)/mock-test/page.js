@@ -9,7 +9,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { useDispatch, useSelector } from 'react-redux'
 import { addAnswerTemplate, flagQuestion, updateAnswer, updateOptions, updateVerdict } from '@/store/slices/mockAnswerReducer'
 import { Checkbox } from '@/components/ui/checkbox'
-import { ArrowLeft, ArrowRight, Bookmark, BookmarkCheck, Check, Loader2, Save } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Bookmark, BookmarkCheck, Check, Download, Loader2, Save } from 'lucide-react'
 import { Skeleton } from '@/app/components/fints/index'
 
 const MockSkeleton = () => (
@@ -103,6 +103,19 @@ const Mock = () => {
     if (status === 'loading' || isLoading) return <MockSkeleton />
 
     const answers = isReview ? reviewAnswers : mockAnswers
+
+    // Compute verdicts client-side in review mode from stored answers vs correct answers
+    const getVerdict = (questionIndex, answerEntry) => {
+        if (!isReview || !answerEntry) return answerEntry?.verdict ?? null
+        const correct = active[questionIndex]?.answers ?? []
+        const chosen  = answerEntry?.answers ?? []
+        if (!chosen.length) return 'Incorrect'
+        const allCorrectChosen = correct.every(c => chosen.includes(c))
+        if (allCorrectChosen && chosen.length === correct.length) return 'Correct'
+        if (chosen.some(c => correct.includes(c))) return 'Partial'
+        return 'Incorrect'
+    }
+
     const current = active[index]
     const currentAnswer = answers[index]
     const answered = currentAnswer?.answers?.length > 0
@@ -114,7 +127,158 @@ const Mock = () => {
     const progress = (answeredCount / answers.length) * 100
 
     const correctAnswers = current?.answers ?? []
-    const verdict = currentAnswer?.verdict
+    const verdict = getVerdict(index, currentAnswer)
+
+    const downloadReport = async () => {
+        const { jsPDF } = await import('jspdf')
+        const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' })
+        const W = 210, H = 297, m = 18
+
+        const total = answers.length
+        const pct   = total > 0 ? Math.round((totalCorrect / total) * 100) : 0
+        const grade = pct >= 80 ? 'DISTINCTION' : pct >= 60 ? 'PASS' : 'NEEDS IMPROVEMENT'
+        const gradeColor = pct >= 80 ? [34,197,94] : pct >= 60 ? [251,191,36] : [239,68,68]
+
+        const arc = (cx, cy, r, lw, startDeg, endDeg, color) => {
+            const steps = 80
+            const s = (startDeg * Math.PI) / 180
+            const e = (endDeg   * Math.PI) / 180
+            doc.setDrawColor(...color)
+            doc.setLineWidth(lw)
+            for (let i = 0; i < steps; i++) {
+                const a1 = s + ((e - s) * i) / steps
+                const a2 = s + ((e - s) * (i + 1)) / steps
+                doc.line(cx + r * Math.cos(a1), cy + r * Math.sin(a1),
+                         cx + r * Math.cos(a2), cy + r * Math.sin(a2))
+            }
+        }
+
+        // ── Background ───────────────────────────────────────────────
+        doc.setFillColor(12, 12, 12)
+        doc.rect(0, 0, W, H, 'F')
+
+        // ── FINTS logo ───────────────────────────────────────────────
+        let logoLoaded = false
+        try {
+            const img = new Image()
+            img.src = '/assets/fints.png'
+            await new Promise((res, rej) => { img.onload = res; img.onerror = rej })
+            const canvas = document.createElement('canvas')
+            const scale = 4
+            canvas.width  = img.naturalWidth  * scale
+            canvas.height = img.naturalHeight * scale
+            const ctx = canvas.getContext('2d')
+            ctx.scale(scale, scale)
+            ctx.fillStyle = '#0C0C0C'
+            ctx.fillRect(0, 0, img.naturalWidth, img.naturalHeight)
+            ctx.globalCompositeOperation = 'screen'
+            ctx.drawImage(img, 0, 0)
+            const logoH = 10, logoW = logoH * (img.naturalWidth / img.naturalHeight)
+            doc.addImage(canvas.toDataURL('image/png'), 'PNG', m, m, logoW, logoH)
+            logoLoaded = true
+        } catch { /* fallback below */ }
+        if (!logoLoaded) {
+            doc.setTextColor(220,50,50); doc.setFontSize(16); doc.setFont('helvetica','bold')
+            doc.text('FINTS', m, m + 8)
+        }
+
+        // ── Top-right label ──────────────────────────────────────────
+        doc.setTextColor(45,45,45); doc.setFontSize(7.5); doc.setFont('helvetica','normal')
+        doc.text('SCORE REPORT', W - m, m + 7, { align: 'right' })
+
+        // ── Thin red line ─────────────────────────────────────────────
+        doc.setDrawColor(220,50,50); doc.setLineWidth(0.5)
+        doc.line(m, 30, W - m, 30)
+
+        // ══ HERO SECTION ═════════════════════════════════════════════
+        // Left half: title + meta + big pct
+        const lx = m, lw = 108
+
+        doc.setTextColor(255,255,255); doc.setFontSize(22); doc.setFont('helvetica','bold')
+        doc.text(mock.quiz.title, lx, 46)
+
+        const metaItems = [
+            { k: 'Student', v: mock.enrollment.user.name },
+            { k: 'Batch',   v: mock.enrollment.batch.title },
+            { k: 'Mock ID', v: mockId },
+            { k: 'Date',    v: new Date().toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}) },
+        ]
+        const colW2 = 95
+        metaItems.forEach(({ k, v }, i) => {
+            const mx = lx + (i % 2) * colW2
+            const my = 57 + Math.floor(i / 2) * 14
+            doc.setTextColor(50,50,50); doc.setFontSize(7.5); doc.setFont('helvetica','normal')
+            doc.text(k.toUpperCase(), mx, my)
+            doc.setTextColor(230,230,230); doc.setFontSize(10); doc.setFont('helvetica','bold')
+            doc.text(v, mx, my + 7)
+        })
+
+        // Big percentage
+        doc.setTextColor(220,50,50); doc.setFontSize(80); doc.setFont('helvetica','bold')
+        doc.text(`${pct}%`, lx - 1, 128)
+
+        doc.setTextColor(45,45,45); doc.setFontSize(8); doc.setFont('helvetica','normal')
+        doc.text('PERCENTILE SCORE', lx, 136)
+
+        // Grade badge
+        doc.setFillColor(...gradeColor.map(c=>Math.round(c*0.15)))
+        doc.setDrawColor(...gradeColor); doc.setLineWidth(0.3)
+        const badgeW = doc.getTextWidth(grade) + 10
+        doc.roundedRect(lx, 141, badgeW, 9, 2, 2, 'FD')
+        doc.setTextColor(...gradeColor); doc.setFontSize(7.5); doc.setFont('helvetica','bold')
+        doc.text(grade, lx + badgeW / 2, 147, { align: 'center' })
+
+        doc.setDrawColor(22,22,22)
+
+        // ── Divider ───────────────────────────────────────────────────
+        doc.setDrawColor(22,22,22); doc.setLineWidth(0.3)
+        doc.line(m, 162, W - m, 162)
+
+        // ══ BREAKDOWN SECTION ════════════════════════════════════════
+        doc.setTextColor(45,45,45); doc.setFontSize(7.5); doc.setFont('helvetica','bold')
+        doc.text('BREAKDOWN', m, 171)
+
+        const rows = [
+            { label: 'Correct', value: totalCorrect, color: [34,197,94]  },
+            { label: 'Partial',  value: totalPartial,  color: [251,191,36] },
+            { label: 'Wrong',   value: totalWrong,   color: [239,68,68]  },
+        ]
+        const barTrackW = W - m * 2 - 36, barH = 4, rowGap = 18
+
+        rows.forEach(({ label, value, color }, i) => {
+            const ry2 = 180 + i * rowGap
+            // Label
+            doc.setTextColor(100,100,100); doc.setFontSize(8); doc.setFont('helvetica','normal')
+            doc.text(label, m, ry2)
+            // Count
+            doc.setTextColor(...color); doc.setFontSize(9); doc.setFont('helvetica','bold')
+            doc.text(String(value), m + 22, ry2, { align: 'right' })
+            // Bar track
+            doc.setFillColor(22,22,22)
+            doc.roundedRect(m + 26, ry2 - barH, barTrackW, barH, barH/2, barH/2, 'F')
+            // Bar fill
+            const fillW = total > 0 ? (value / total) * barTrackW : 0
+            if (fillW > 0) {
+                doc.setFillColor(...color)
+                doc.roundedRect(m + 26, ry2 - barH, fillW, barH, barH/2, barH/2, 'F')
+            }
+            // Pct label at end
+            doc.setTextColor(50,50,50); doc.setFontSize(7); doc.setFont('helvetica','normal')
+            doc.text(`${total > 0 ? Math.round((value/total)*100) : 0}%`, W - m, ry2, { align: 'right' })
+        })
+
+
+        // ── Footer ───────────────────────────────────────────────────
+        doc.setFillColor(16,16,16)
+        doc.rect(0, H - 18, W, 18, 'F')
+        doc.setDrawColor(28,28,28); doc.setLineWidth(0.3)
+        doc.line(0, H - 18, W, H - 18)
+        doc.setTextColor(45,45,45); doc.setFontSize(7); doc.setFont('helvetica','normal')
+        doc.text('Financial Crime Trusted Source FZC  ·  fintsacademy.com', m, H - 7)
+        doc.text(`Generated ${new Date().toLocaleDateString()}`, W - m, H - 7, { align: 'right' })
+
+        doc.save(`${mock.quiz.title.replace(/\s+/g, '_')}_scorecard.pdf`)
+    }
 
     const toggleFlag = () => {
         if (!isFlagged) setReviewQuestions(prev => [...prev, index])
@@ -123,9 +287,9 @@ const Mock = () => {
     }
 
     // Review mode: score summary stats
-    const totalCorrect  = isReview ? reviewAnswers.filter(a => a?.verdict === 'Correct').length  : 0
-    const totalWrong    = isReview ? reviewAnswers.filter(a => a?.verdict === 'Incorrect').length : 0
-    const totalPartial  = isReview ? reviewAnswers.filter(a => a?.verdict === 'Partial').length   : 0
+    const totalCorrect = isReview ? answers.filter((a, i) => getVerdict(i, a) === 'Correct').length   : 0
+    const totalWrong   = isReview ? answers.filter((a, i) => getVerdict(i, a) === 'Incorrect').length : 0
+    const totalPartial = isReview ? answers.filter((a, i) => getVerdict(i, a) === 'Partial').length   : 0
 
     return (
         <div className="space-y-5 pb-10">
@@ -154,13 +318,22 @@ const Mock = () => {
 
                     <div className="flex items-center gap-2">
                         {isReview ? (
-                            <div className="flex items-center gap-3 rounded-xl border border-border bg-foreground/[0.03] px-4 py-2 text-xs">
-                                <span className="text-green-500 font-semibold">{totalCorrect} correct</span>
-                                <span className="text-muted-foreground/40">·</span>
-                                <span className="text-amber-400 font-semibold">{totalPartial} partial</span>
-                                <span className="text-muted-foreground/40">·</span>
-                                <span className="text-red-500 font-semibold">{totalWrong} wrong</span>
-                            </div>
+                            <>
+                                <div className="flex items-center gap-3 rounded-xl border border-border bg-foreground/[0.03] px-4 py-2 text-xs">
+                                    <span className="text-green-500 font-semibold">{totalCorrect} correct</span>
+                                    <span className="text-muted-foreground/40">·</span>
+                                    <span className="text-amber-400 font-semibold">{totalPartial} partial</span>
+                                    <span className="text-muted-foreground/40">·</span>
+                                    <span className="text-red-500 font-semibold">{totalWrong} wrong</span>
+                                </div>
+                                {/* <button
+                                    onClick={downloadReport}
+                                    className="flex items-center gap-2 rounded-xl border border-border bg-foreground/[0.03] px-4 py-2 text-xs text-muted-foreground transition hover:border-primary/30 hover:text-foreground"
+                                >
+                                    <Download size={13} />
+                                    Report
+                                </button> */}
+                            </>
                         ) : (
                             <>
                                 <button
@@ -191,10 +364,11 @@ const Mock = () => {
                 {answers.map((ans, i) => {
                     const isDone = ans?.answers?.length > 0 || ans?.isFlagged
                     const isCurrent = i === index
+                    const v = getVerdict(i, ans)
                     const rvStyle = isReview
-                        ? ans?.verdict === 'Correct'   ? 'border-green-500/50 bg-green-500/10 text-green-500'
-                        : ans?.verdict === 'Incorrect' ? 'border-red-500/50 bg-red-500/10 text-red-500'
-                        : ans?.verdict === 'Partial'   ? 'border-amber-400/50 bg-amber-400/10 text-amber-400'
+                        ? v === 'Correct'   ? 'border-green-500/50 bg-green-500/10 text-green-500'
+                        : v === 'Incorrect' ? 'border-red-500/50 bg-red-500/10 text-red-500'
+                        : v === 'Partial'   ? 'border-amber-400/50 bg-amber-400/10 text-amber-400'
                         : 'border-border bg-foreground/[0.03] text-muted-foreground'
                         : null
                     return (

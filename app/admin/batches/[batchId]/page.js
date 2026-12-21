@@ -3,13 +3,18 @@
 import { useEffect, useMemo, useState } from "react";
 import axios from "axios";
 import { useParams, usePathname, useRouter } from "next/navigation";
+import { useSession } from "next-auth/react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   ClipboardList,
+  Globe,
   GraduationCap,
+  Plus,
   Search,
   ShieldCheck,
+  Sparkles,
   Users,
+  UserCheck,
   Video,
   X,
 } from "lucide-react";
@@ -29,6 +34,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { Textarea } from "@/components/ui/textarea";
 
 import { FormatDate } from "@/utility/FormatDate";
 
@@ -60,6 +66,7 @@ const Batch = () => {
   const { batchId } = useParams();
   const router = useRouter();
   const pathname = usePathname();
+  const { update } = useSession();
 
   const [batch, setBatch] = useState(null);
   const [graduationBatches, setGraduationBatches] = useState([]);
@@ -80,6 +87,13 @@ const Batch = () => {
   const [assignedMocks, setAssignedMocks] = useState([]);
   const [searchInput, setSearchInput] = useState("");
 
+  const [addSessionOpen, setAddSessionOpen] = useState(false);
+  const [sessionLectureId, setSessionLectureId] = useState("");
+  const [isCreatingSession, setIsCreatingSession] = useState(false);
+
+  const [homepageDesc, setHomepageDesc] = useState("");
+  const [isSavingHomepage, setIsSavingHomepage] = useState(false);
+
   const enrollments = batch?.enrollments ?? [];
 
   const getGraduationBatches = async () => {
@@ -96,6 +110,7 @@ const Batch = () => {
       const { data } = await axios.get(`/api/batch/${batchId}`);
       setBatch(data);
       setAssignedMocks((data.mocks || []).map((m) => m.id));
+      setHomepageDesc(data.description || "");
       await getGraduationBatches();
     } catch (error) {
       toast.error(errMsg(error, "Unable to load batch"));
@@ -181,7 +196,7 @@ const Batch = () => {
     }
   };
 
-  const updateMock = async (mock, id, status = "", type, visibility) => {
+  const updateMock = async (mock, id, status = "", type, visibility, mockId, allowRetake) => {
     try {
       setIsUpdating(true);
       const { data } = await axios.put(`/api/batch/${batch._id}`, {
@@ -190,6 +205,8 @@ const Batch = () => {
         status,
         type,
         visibility,
+        mockId,
+        allowRetake,
       });
       toast.success(data.message);
       await getBatch();
@@ -197,6 +214,36 @@ const Batch = () => {
       toast.error(error?.message || "Unable to update mock");
     } finally {
       setIsUpdating(false);
+    }
+  };
+
+  const updateHomepage = async (patch) => {
+    try {
+      setIsSavingHomepage(true);
+      await axios.put(`/api/batch/${batch._id}`, { type: "homepage", ...patch });
+      toast.success("Homepage settings saved");
+      await getBatch();
+    } catch (error) {
+      toast.error(errMsg(error, "Unable to update homepage settings"));
+    } finally {
+      setIsSavingHomepage(false);
+    }
+  };
+
+  const createSession = async () => {
+    if (!sessionLectureId) { toast.error("Select a lecture"); return; }
+    try {
+      setIsCreatingSession(true);
+      const sessionNumber = (batch.sessions?.length ?? 0) + 1;
+      await axios.post("/api/session", { batchId: batch._id, lectureId: sessionLectureId, sessionNumber });
+      toast.success("Session added");
+      setAddSessionOpen(false);
+      setSessionLectureId("");
+      await getBatch();
+    } catch (error) {
+      toast.error(errMsg(error, "Unable to create session"));
+    } finally {
+      setIsCreatingSession(false);
     }
   };
 
@@ -280,6 +327,93 @@ const Batch = () => {
         <ProgressDetails batchData={batch} getBatch={getBatch} />
       </motion.section>
 
+      {/* homepage panel */}
+      <motion.section
+        initial={{ opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.5, delay: 0.1 }}
+        className="mb-6 rounded-2xl border border-border bg-foreground/[0.025] p-5"
+      >
+        <div className="mb-4 flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <Globe size={15} className="text-primary-soft" />
+            <p className="text-sm font-medium text-foreground">Homepage</p>
+          </div>
+          <button
+            onClick={() => updateHomepage({ showOnHomepage: !batch.showOnHomepage })}
+            className={`flex items-center gap-2 rounded-full border px-4 py-2 text-xs font-medium transition-all ${
+              batch.showOnHomepage
+                ? "border-primary/50 bg-primary/15 text-primary-soft"
+                : "border-border bg-foreground/[0.03] text-muted-foreground hover:border-foreground/25 hover:text-foreground"
+            }`}
+          >
+            <span className={`size-1.5 rounded-full ${batch.showOnHomepage ? "bg-primary" : "bg-muted-foreground/40"}`} />
+            {batch.showOnHomepage ? "Visible on homepage" : "Hidden from homepage"}
+          </button>
+        </div>
+
+        {batch.showOnHomepage && (
+          <div className="grid gap-4 sm:grid-cols-2">
+            {/* status */}
+            <div className="space-y-1.5">
+              <p className="text-xs text-muted-foreground">Status label</p>
+              <div className="flex flex-wrap gap-2">
+                {["Upcoming", "Ongoing", "Completed"].map((s) => (
+                  <button
+                    key={s}
+                    onClick={() => updateHomepage({ status: s })}
+                    className={`rounded-full border px-3.5 py-1.5 text-xs font-medium transition-all ${
+                      batch.status === s
+                        ? "border-primary/50 bg-primary/15 text-primary-soft"
+                        : "border-border bg-foreground/[0.03] text-muted-foreground hover:border-foreground/25 hover:text-foreground"
+                    }`}
+                  >
+                    {s}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* featured */}
+            <div className="space-y-1.5">
+              <p className="text-xs text-muted-foreground">Featured</p>
+              <button
+                onClick={() => updateHomepage({ featured: !batch.featured })}
+                className={`flex items-center gap-2 rounded-full border px-4 py-2 text-xs font-medium transition-all ${
+                  batch.featured
+                    ? "border-primary/50 bg-primary/15 text-primary-soft"
+                    : "border-border bg-foreground/[0.03] text-muted-foreground hover:border-foreground/25 hover:text-foreground"
+                }`}
+              >
+                <Sparkles size={12} />
+                {batch.featured ? "Recommended (on)" : "Mark as Recommended"}
+              </button>
+              <p className="text-[11px] text-muted-foreground/50">Elevated card with "Recommended" badge.</p>
+            </div>
+          </div>
+        )}
+
+        {/* description */}
+        <div className="mt-4 space-y-1.5">
+          <p className="text-xs text-muted-foreground">Homepage description</p>
+          <Textarea
+            value={homepageDesc}
+            onChange={(e) => setHomepageDesc(e.target.value)}
+            placeholder="Short description shown on the homepage batch card…"
+            className="min-h-[72px] resize-none rounded-xl border-border bg-foreground/[0.03] text-sm text-foreground placeholder:text-muted-foreground/40"
+          />
+          <div className="flex justify-end">
+            <button
+              onClick={() => updateHomepage({ description: homepageDesc })}
+              disabled={isSavingHomepage}
+              className="rounded-xl border border-primary/40 bg-primary/10 px-4 py-1.5 text-xs font-medium text-primary-soft disabled:opacity-50 hover:bg-primary/20"
+            >
+              {isSavingHomepage ? "Saving…" : "Save"}
+            </button>
+          </div>
+        </div>
+      </motion.section>
+
       {/* tabs */}
       <section className="mb-6">
         <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
@@ -323,6 +457,16 @@ const Batch = () => {
         <AnimatePresence mode="wait">
           {activeTab === "sessions" && (
             <motion.div key="sessions" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} className="space-y-4">
+              {/* <div className="flex justify-end">
+                <button
+                  onClick={() => setAddSessionOpen(true)}
+                  className="flex items-center gap-2 rounded-xl border border-primary/40 bg-primary/10 px-4 py-2 text-sm font-medium text-primary-soft transition-all hover:bg-primary/20"
+                >
+                  <Plus size={14} />
+                  Add Session
+                </button>
+              </div> */}
+
               {batch.sessions?.length ? (
                 <div className="space-y-4">
                   {batch.sessions.map((session, index) => (
@@ -407,6 +551,52 @@ const Batch = () => {
         </AnimatePresence>
       </main>
 
+      {/* add session dialog — commented out
+      <Dialog open={addSessionOpen} onOpenChange={setAddSessionOpen}>
+        <DialogContent className="border-border bg-card text-foreground sm:max-w-[420px]">
+          <span className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-primary via-primary-soft to-transparent" />
+          <DialogHeader>
+            <DialogTitle className="text-lg font-medium tracking-tight">Add Session</DialogTitle>
+            <DialogDescription className="text-muted-foreground">
+              Session {(batch?.sessions?.length ?? 0) + 1} — select the lecture this session covers.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-4 py-2">
+            <div className="space-y-1.5">
+              <label className="text-xs font-medium text-muted-foreground">Lecture</label>
+              <select
+                value={sessionLectureId}
+                onChange={(e) => setSessionLectureId(e.target.value)}
+                className="w-full rounded-xl border border-border bg-foreground/[0.03] px-3 py-2.5 text-sm text-foreground focus:border-primary/60 focus:outline-none"
+              >
+                <option value="" disabled>Select a lecture…</option>
+                {(batch?.course?.lectures ?? []).map((lec, i) => (
+                  <option key={lec._id} value={lec._id}>L{i + 1} — {lec.title}</option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <div className="flex justify-end gap-2 pt-2">
+            <button
+              onClick={() => setAddSessionOpen(false)}
+              className="rounded-xl border border-border px-4 py-2 text-sm text-muted-foreground hover:text-foreground"
+            >
+              Cancel
+            </button>
+            <button
+              onClick={createSession}
+              disabled={isCreatingSession || !sessionLectureId}
+              className="flex items-center gap-2 rounded-xl bg-primary px-4 py-2 text-sm font-medium text-primary-foreground disabled:opacity-50"
+            >
+              {isCreatingSession ? "Creating…" : "Create Session"}
+            </button>
+          </div>
+        </DialogContent>
+      </Dialog>
+      end add session dialog */}
+
       {/* enrollment details dialog */}
       <Dialog open={!!selectedEnrollment} onOpenChange={(open) => !open && setOpenUserId(null)}>
         <DialogContent className="max-h-[90vh] overflow-y-auto border-border bg-card text-foreground sm:max-w-[540px]">
@@ -465,6 +655,18 @@ const Batch = () => {
                     onChange={() => updateAccessStatus(selectedEnrollment._id, !selectedEnrollment.access)}
                   />
                 </div>
+
+
+                <button
+                  onClick={async () => {
+                    await update({ impersonateId: selectedEnrollment.user._id });
+                    window.location.href = "/dashboard";
+                  }}
+                  className="flex w-full items-center justify-center gap-2 rounded-xl border border-primary/40 bg-primary/10 px-4 py-2.5 text-sm font-medium text-primary-soft transition-all hover:bg-primary/20"
+                >
+                  <UserCheck size={15} />
+                  Impersonate User
+                </button>
 
                 <div className="grid gap-2 sm:grid-cols-2">
                   <MockDialog enrollment={selectedEnrollment} onDuplicate={handleDuplicateMocks} />

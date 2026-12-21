@@ -17,6 +17,19 @@ class sessionService
         }
     }
 
+    async addManySessions(lectures)
+    {
+        try
+        {
+            const docs = lectures.map((lectureId, i) => ({ id: i + 1, lecture: lectureId }));
+            return await Session.insertMany(docs);
+        }
+        catch(error)
+        {
+            throw error
+        }
+    }
+
     async updateSessionStatus(sessionId, newStatus)
     {
         try

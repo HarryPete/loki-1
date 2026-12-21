@@ -58,6 +58,28 @@ export async function PUT(req, {params})
             return NextResponse.json({message: batchDetails.access ? 'Batch Access Granted' : 'Batch Access Revoked'})
         }
 
+        if(type === "allowRetake")
+        {
+            const { Batch } = await import("@/models/batch.model");
+            await Batch.findOneAndUpdate(
+                { _id: batchId, "mocks._id": batchDetails.mockId },
+                { $set: { "mocks.$.allowRetake": batchDetails.allowRetake } }
+            );
+            return NextResponse.json({ message: batchDetails.allowRetake ? 'Retake Enabled' : 'Retake Disabled' });
+        }
+
+        if(type === "homepage")
+        {
+            const { Batch } = await import("@/models/batch.model");
+            const updates = {};
+            if (batchDetails.status !== undefined) updates.status = batchDetails.status;
+            if (batchDetails.featured !== undefined) updates.featured = batchDetails.featured;
+            if (batchDetails.description !== undefined) updates.description = batchDetails.description;
+            if (batchDetails.showOnHomepage !== undefined) updates.showOnHomepage = batchDetails.showOnHomepage;
+            await Batch.findByIdAndUpdate(batchId, { $set: updates });
+            return NextResponse.json({ message: 'Homepage settings updated' });
+        }
+
         if(type === "enrollmentStatus")
         {
             await batchInstance.updateBatchEnrollmentStatus(batchId, batchDetails.enrollmentStatus);

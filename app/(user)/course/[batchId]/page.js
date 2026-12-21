@@ -61,6 +61,7 @@ const BatchPage = () => {
     const [activeTab, setActiveTab] = useState("sessions");
     const [mockLoading, setMockLoading] = useState(null);
     const [selectedSession, setSelectedSession] = useState(null);
+    const [retakeDialog, setRetakeDialog] = useState(null); // { mock, existingTestId }
 
     const load = useCallback(async (signal) => {
         try {
@@ -127,6 +128,12 @@ const BatchPage = () => {
                 setMockLoading(mock._id);
                 const { data: testData } = await axios.get(`/api/assessment/${existingTestId}`);
                 const isCompleted = testData.status === 'Completed' && testData.answers?.length > 0;
+                const batchMockEntry = (batch?.mocks ?? []).find(m => m._id?.toString() === mock._id?.toString() || m.id === mock.id);
+                if (isCompleted && batchMockEntry?.allowRetake) {
+                    setRetakeDialog({ mock, existingTestId });
+                    setMockLoading(null);
+                    return;
+                }
                 router.push(`/mock-test?mockId=${existingTestId}${isCompleted ? '&review=true' : ''}`);
             } catch {
                 router.push(`/mock-test?mockId=${existingTestId}`);
@@ -181,6 +188,21 @@ const BatchPage = () => {
 
     const batchName = batch?.title?.split("-")?.[1]?.trim() || batch?.title || "Training Batch";
 
+    const handleRetake = async () => {
+        if (!retakeDialog) return;
+        const { mock } = retakeDialog;
+        setRetakeDialog(null);
+        try {
+            setMockLoading(mock._id);
+            const { data } = await axios.post("/api/assessment", { quizId: mock.quiz?._id ?? mock.quiz, enrollmentId, batchId, id: mock.id });
+            router.push(`/mock-test?mockId=${data.testId}`);
+        } catch {
+            toast.error("Failed to start retake.");
+        } finally {
+            setMockLoading(null);
+        }
+    };
+
     return (
         <motion.div
             initial={{ opacity: 0, y: 16 }}
@@ -188,6 +210,25 @@ const BatchPage = () => {
             transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
             className="space-y-6"
         >
+            {/* Retake dialog */}
+            {retakeDialog && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4" onClick={() => setRetakeDialog(null)}>
+                    <div className="w-full max-w-sm rounded-2xl border border-border bg-card p-6 shadow-xl" onClick={e => e.stopPropagation()}>
+                        <h3 className="mb-1 text-base font-semibold">Mock Test</h3>
+                        <p className="mb-5 text-sm text-muted-foreground">You have already attempted this mock. What would you like to do?</p>
+                        <div className="flex gap-3">
+                            <button
+                                onClick={() => { setRetakeDialog(null); router.push(`/mock-test?mockId=${retakeDialog.existingTestId}&review=true`); }}
+                                className="flex-1 rounded-xl border border-border bg-foreground/[0.04] py-2.5 text-sm font-medium hover:bg-foreground/[0.08] transition-colors"
+                            >Review</button>
+                            <button
+                                onClick={handleRetake}
+                                className="flex-1 rounded-xl bg-primary py-2.5 text-sm font-medium text-primary-foreground hover:opacity-90 transition-opacity"
+                            >Retake</button>
+                        </div>
+                    </div>
+                </div>
+            )}
             {/* breadcrumb */}
             <nav aria-label="Breadcrumb" className="mb-2">
                 <ol className="inline-flex items-center gap-1 rounded-full border border-border bg-foreground/[0.04] py-1.5 pl-4 pr-3 text-xs backdrop-blur">

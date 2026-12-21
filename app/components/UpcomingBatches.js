@@ -1,33 +1,14 @@
 "use client";
 
+import { useEffect, useState } from "react";
+import axios from "axios";
 import { motion } from "framer-motion";
 import { CalendarDays, Sparkles } from "lucide-react";
 import { Reveal } from "@/app/components/fints/Reveal";
 import { Pill } from "@/app/components/fints/Pill";
 import { SectionHeading } from "@/app/components/fints/SectionHeading";
 import { Button } from "@/app/components/fints/Button";
-
-const batches = [
-  {
-    title: "CAMS - 161",
-    description: "Comprehensive learning program for aspirants preparing for CAMS certification.",
-    date: "August 14",
-    link: "/courses/cams",
-    featured: true,
-  },
-  {
-    title: "CAMS - 0",
-    description: "An accelerated course for individuals aiming to quickly prepare for the CAMS certification.",
-    date: "Fastrack Batch",
-    link: "/courses/cams",
-  },
-  {
-    title: "CGSS - 7",
-    description: "Comprehensive learning program for aspirants preparing for CGSS certification.",
-    date: "October 6",
-    link: "/courses/cgss",
-  },
-];
+import { FormatDate } from "@/utility/FormatDate";
 
 const features = [
   "Intensive and fast-paced learning",
@@ -73,7 +54,7 @@ const BatchCard = ({ batch, index }) => (
       <div className="flex items-center justify-between gap-3">
         <span className="inline-flex items-center gap-2 rounded-full border border-border bg-foreground/[0.04] px-3 py-1 text-xs text-muted-foreground">
           <CalendarDays size={13} className="text-primary-soft" />
-          {batch.date}
+          {batch.startDate ? FormatDate(batch.startDate) : batch.status}
         </span>
         {batch.featured && (
           <span className="inline-flex items-center gap-1.5 rounded-full bg-primary px-3 py-1 text-xs font-medium text-primary-foreground shadow-glow-sm">
@@ -86,7 +67,9 @@ const BatchCard = ({ batch, index }) => (
       <h3 className="mt-6 text-4xl font-semibold tracking-tight text-foreground sm:text-5xl">
         {batch.title}
       </h3>
-      <p className="mt-4 text-sm text-muted-foreground sm:text-base">{batch.description}</p>
+      <p className="mt-4 text-sm text-muted-foreground sm:text-base">
+        {batch.description || batch.course?.description || "Structured preparation for globally recognised compliance certifications."}
+      </p>
     </div>
 
     <ul className="relative flex-1 space-y-3">
@@ -104,7 +87,7 @@ const BatchCard = ({ batch, index }) => (
 
     <div className="relative mt-8">
       <Button
-        href={batch.link}
+        href={`/courses/${batch.course?.id}`}
         variant={batch.featured ? "primary" : "secondary"}
         arrow
         className="w-full justify-center"
@@ -115,32 +98,42 @@ const BatchCard = ({ batch, index }) => (
   </motion.article>
 );
 
-const UpcomingBatches = () => (
-  <section className="relative overflow-hidden py-12 sm:py-16 md:py-20 lg:py-24">
-    <div
-      className="pointer-events-none absolute inset-0"
-      style={{
-        background: "radial-gradient(45% 40% at 20% 0%, hsl(var(--primary) / 0.09), transparent 70%)",
-      }}
-    />
+const UpcomingBatches = () => {
+  const [batches, setBatches] = useState([]);
 
-    <div className="page-container relative">
-      <Reveal className="mb-12 sm:mb-14 md:mb-16">
-        <SectionHeading
-          pill={<Pill>Upcoming batches</Pill>}
-          title="Start your next"
-          highlight="certification journey."
-          description="Structured learning, expert guidance and focused preparation for globally recognised compliance certifications."
-        />
-      </Reveal>
+  useEffect(() => {
+    axios.get("/api/homepage").then(({ data }) => setBatches(data)).catch(() => {});
+  }, []);
 
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3 lg:items-stretch lg:pt-3">
-        {batches.map((batch, index) => (
-          <BatchCard key={batch.title} batch={batch} index={index} />
-        ))}
+  if (!batches.length) return null;
+
+  return (
+    <section className="relative overflow-hidden py-12 sm:py-16 md:py-20 lg:py-24">
+      <div
+        className="pointer-events-none absolute inset-0"
+        style={{
+          background: "radial-gradient(45% 40% at 20% 0%, hsl(var(--primary) / 0.09), transparent 70%)",
+        }}
+      />
+
+      <div className="page-container relative">
+        <Reveal className="mb-12 sm:mb-14 md:mb-16">
+          <SectionHeading
+            pill={<Pill>Upcoming batches</Pill>}
+            title="Start your next"
+            highlight="certification journey."
+            description="Structured learning, expert guidance and focused preparation for globally recognised compliance certifications."
+          />
+        </Reveal>
+
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3 lg:items-stretch lg:pt-3">
+          {batches.map((batch, index) => (
+            <BatchCard key={batch._id} batch={batch} index={index} />
+          ))}
+        </div>
       </div>
-    </div>
-  </section>
-);
+    </section>
+  );
+};
 
 export default UpcomingBatches;
