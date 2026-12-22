@@ -339,6 +339,20 @@ export const MockRow = ({ mock, assigned, batch, checkBatchIndex, updateMock, ro
                 <div className="space-y-3 py-2">
                   <div className="flex items-center justify-between rounded-xl border border-border bg-foreground/[0.03] p-4">
                     <div>
+                      <p className="text-sm text-foreground/80">Unlocked</p>
+                      <p className="mt-1 text-xs text-muted-foreground">Allow students to access this mock</p>
+                    </div>
+                    <Switch
+                      className={SWITCH}
+                      checked={entry?.status === "Unlocked"}
+                      onCheckedChange={() =>
+                        updateMock(mock, mock.id, entry?.status === "Locked" ? "Unlocked" : "Locked", "retake")
+                      }
+                    />
+                  </div>
+
+                  <div className="flex items-center justify-between rounded-xl border border-border bg-foreground/[0.03] p-4">
+                    <div>
                       <p className="text-sm text-foreground/80">Retake</p>
                       <p className="mt-1 text-xs text-muted-foreground">Allow students to retake this mock</p>
                     </div>
@@ -360,7 +374,7 @@ export const MockRow = ({ mock, assigned, batch, checkBatchIndex, updateMock, ro
                       className={SWITCH}
                       checked={!!entry?.hide}
                       onCheckedChange={() =>
-                        updateMock(mock, mock.id, entry?.status === "Locked" ? "Unlocked" : "Locked", "visibility", entry?.hide)
+                        updateMock(mock, mock.id, entry?.status, "visibility", entry?.hide)
                       }
                     />
                   </div>
@@ -371,7 +385,7 @@ export const MockRow = ({ mock, assigned, batch, checkBatchIndex, updateMock, ro
                 {assigned ? (
                   <Button
                     className={`h-10 flex-1 text-xs ${PRIMARY}`}
-                    onClick={() => router.push(`${pathname}/mock-report?mock=${checkBatchIndex(mock.id) + 1}`)}
+                    onClick={() => router.push(`${pathname}/mock-report?mock=${mock.id}`)}
                   >
                     Open report
                     <ArrowUpRight size={14} className="ml-1.5" />

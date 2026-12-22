@@ -34,7 +34,6 @@ const MockReport = () => {
     const [filter, setFilter] = useState('all')
     const params = useSearchParams()
     const set = params.get('mock')
-    const index = Number(set) - 1
     const pathname = usePathname()
     const batchId = pathname.split('/')[3]
 
@@ -57,6 +56,7 @@ const MockReport = () => {
         </div>
     )
 
+    const index = batch?.mocks?.findIndex(m => m.id === Number(set)) ?? -1
     const mock = batch?.mocks?.[index]
     if (!mock) return <div className="p-8 text-sm text-muted-foreground">Mock not found.</div>
 

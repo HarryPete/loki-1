@@ -326,13 +326,13 @@ const Mock = () => {
                                     <span className="text-muted-foreground/40">·</span>
                                     <span className="text-red-500 font-semibold">{totalWrong} wrong</span>
                                 </div>
-                                {/* <button
+                                <button
                                     onClick={downloadReport}
                                     className="flex items-center gap-2 rounded-xl border border-border bg-foreground/[0.03] px-4 py-2 text-xs text-muted-foreground transition hover:border-primary/30 hover:text-foreground"
                                 >
                                     <Download size={13} />
                                     Report
-                                </button> */}
+                                </button>
                             </>
                         ) : (
                             <>
