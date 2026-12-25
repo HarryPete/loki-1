@@ -109,6 +109,7 @@ const BatchPage = () => {
     }, [load, authStatus]);
 
     const handleMockClick = async (mock) => {
+        if (mockLoading) return;
         if (mock.status === "Locked") {
             toast.error("This mock test is locked.");
             return;
@@ -117,6 +118,7 @@ const BatchPage = () => {
             toast.error("Enrollment not found.");
             return;
         }
+        setMockLoading(mock._id);
 
         // Find existing test for this enrollment in mock.results
         const enrollmentMockIds = (enrollment?.mocks ?? []).map(m => m._id?.toString() ?? m.toString());
@@ -125,11 +127,9 @@ const BatchPage = () => {
 
         if (existingTestId) {
             try {
-                setMockLoading(mock._id);
                 const { data: testData } = await axios.get(`/api/assessment/${existingTestId}`);
                 const isCompleted = testData.status === 'Completed' && testData.answers?.length > 0;
-                const batchMockEntry = (batch?.mocks ?? []).find(m => m._id?.toString() === mock._id?.toString() || m.id === mock.id);
-                if (isCompleted && batchMockEntry?.allowRetake) {
+                if (isCompleted && mock.allowRetake) {
                     setRetakeDialog({ mock, existingTestId });
                     setMockLoading(null);
                     return;
@@ -145,7 +145,6 @@ const BatchPage = () => {
 
         // Create new test
         try {
-            setMockLoading(mock._id);
             const { data } = await axios.post("/api/assessment", {
                 quizId: mock.quiz?._id ?? mock.quiz,
                 enrollmentId,
@@ -396,8 +395,8 @@ const BatchPage = () => {
                                                         }
                                                     </div>
                                                     <div>
-                                                        <p className="text-xs text-primary-soft">Mock Test {mock.id}</p>
-                                                        <p className="mt-1 text-sm font-medium text-foreground/80">{mock.quiz?.title ?? `Mock ${mock.id}`}</p>
+                                                        <p className="text-xs text-primary-soft">{batch?.course?.id?.toUpperCase()}</p>
+                                                        <p className="mt-1 text-sm font-medium text-foreground/80">Mock {i + 1}</p>
                                                     </div>
                                                 </div>
                                                 <span className={`rounded-full px-3 py-1 text-xs font-medium ${statusCls}`}>
