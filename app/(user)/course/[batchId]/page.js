@@ -189,12 +189,12 @@ const BatchPage = () => {
 
     const handleRetake = async () => {
         if (!retakeDialog) return;
-        const { mock } = retakeDialog;
+        const { existingTestId } = retakeDialog;
         setRetakeDialog(null);
         try {
-            setMockLoading(mock._id);
-            const { data } = await axios.post("/api/assessment", { quizId: mock.quiz?._id ?? mock.quiz, enrollmentId, batchId, id: mock.id });
-            router.push(`/mock-test?mockId=${data.testId}`);
+            setMockLoading(existingTestId);
+            await axios.put(`/api/assessment/${existingTestId}`, { answers: [], status: 'Pending' });
+            router.push(`/mock-test?mockId=${existingTestId}`);
         } catch {
             toast.error("Failed to start retake.");
         } finally {
