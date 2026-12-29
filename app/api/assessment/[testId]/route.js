@@ -1,21 +1,28 @@
 import dbConnect from "@/dbConfig/dbConnect";
 import { NextResponse } from "next/server";
 import testService from "@/services/test.service";
+import { Test } from "@/models/test.model";
 const testInstance = new testService();
 
-export async function PUT(req, {params}) 
+export async function PUT(req, {params})
 {
     try
     {
         await dbConnect();
         const {testId} = await params;
         const mockDetails = await req.json();
-        await testInstance.updateScores(testId, mockDetails)
-        if(mockDetails.status === 'Pending')
-            return NextResponse.json({message: 'Assessment reset'})
-        else
-            return NextResponse.json({message: 'Assessment completed'})
-        
+
+        if (mockDetails.status === 'Pending') {
+            const existing = await Test.findById(testId).select('takes');
+            const takes = existing?.takes ?? 0;
+            if (takes >= 5)
+                return NextResponse.json({ error: 'Retake limit reached (5 attempts)' }, { status: 400 });
+            await testInstance.updateScores(testId, { answers: [], status: 'Pending', takes: takes + 1 });
+            return NextResponse.json({ message: 'Assessment reset' });
+        }
+
+        await testInstance.updateScores(testId, mockDetails);
+        return NextResponse.json({ message: 'Assessment completed' });
     }
     catch(error)
     {

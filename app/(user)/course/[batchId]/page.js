@@ -130,7 +130,7 @@ const BatchPage = () => {
                 const { data: testData } = await axios.get(`/api/assessment/${existingTestId}`);
                 const isCompleted = testData.status === 'Completed' && testData.answers?.length > 0;
                 if (isCompleted && mock.allowRetake) {
-                    setRetakeDialog({ mock, existingTestId });
+                    setRetakeDialog({ mock, existingTestId, takes: testData.takes ?? 0 });
                     setMockLoading(null);
                     return;
                 }
@@ -193,10 +193,11 @@ const BatchPage = () => {
         setRetakeDialog(null);
         try {
             setMockLoading(existingTestId);
-            await axios.put(`/api/assessment/${existingTestId}`, { answers: [], status: 'Pending' });
+            const { data } = await axios.put(`/api/assessment/${existingTestId}`, { answers: [], status: 'Pending' });
+            if (data.error) { toast.error(data.error); return; }
             router.push(`/mock-test?mockId=${existingTestId}`);
-        } catch {
-            toast.error("Failed to start retake.");
+        } catch (err) {
+            toast.error(err?.response?.data?.error ?? "Failed to start retake.");
         } finally {
             setMockLoading(null);
         }
@@ -210,11 +211,14 @@ const BatchPage = () => {
             className="space-y-6"
         >
             {/* Retake dialog */}
-            {retakeDialog && (
+            {retakeDialog && (() => {
+                const attemptsLeft = 5 - (retakeDialog.takes ?? 0);
+                return (
                 <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4" onClick={() => setRetakeDialog(null)}>
                     <div className="w-full max-w-sm rounded-2xl border border-border bg-card p-6 shadow-xl" onClick={e => e.stopPropagation()}>
                         <h3 className="mb-1 text-base font-semibold">Mock Test</h3>
-                        <p className="mb-5 text-sm text-muted-foreground">You have already attempted this mock. What would you like to do?</p>
+                        <p className="mb-1 text-sm text-muted-foreground">You have already attempted this mock. What would you like to do?</p>
+                        <p className="mb-5 text-xs text-muted-foreground/60">{attemptsLeft > 0 ? `${attemptsLeft} retake${attemptsLeft === 1 ? '' : 's'} remaining` : 'No retakes remaining'}</p>
                         <div className="flex gap-3">
                             <button
                                 onClick={() => { setRetakeDialog(null); router.push(`/mock-test?mockId=${retakeDialog.existingTestId}&review=true`); }}
@@ -222,12 +226,14 @@ const BatchPage = () => {
                             >Review</button>
                             <button
                                 onClick={handleRetake}
-                                className="flex-1 rounded-xl bg-primary py-2.5 text-sm font-medium text-primary-foreground hover:opacity-90 transition-opacity"
+                                disabled={attemptsLeft <= 0}
+                                className="flex-1 rounded-xl bg-primary py-2.5 text-sm font-medium text-primary-foreground hover:opacity-90 transition-opacity disabled:opacity-40 disabled:cursor-not-allowed"
                             >Retake</button>
                         </div>
                     </div>
                 </div>
-            )}
+                );
+            })()}
             {/* breadcrumb */}
             <nav aria-label="Breadcrumb" className="mb-2">
                 <ol className="inline-flex items-center gap-1 rounded-full border border-border bg-foreground/[0.04] py-1.5 pl-4 pr-3 text-xs backdrop-blur">
@@ -375,6 +381,7 @@ const BatchPage = () => {
                                         : isLocked
                                         ? 'bg-foreground/[0.06] text-muted-foreground'
                                         : 'bg-primary/10 text-primary';
+                                    const retakesLeft = isCompleted && mock.allowRetake ? 5 - (takenTest?.takes ?? 0) : null;
 
                                     return (
                                         <motion.div
@@ -397,6 +404,11 @@ const BatchPage = () => {
                                                     <div>
                                                         <p className="text-xs text-primary-soft">{batch?.course?.id?.toUpperCase()}</p>
                                                         <p className="mt-1 text-sm font-medium text-foreground/80">Mock {i + 1}</p>
+                                                        {retakesLeft !== null && (
+                                                            <p className={`mt-0.5 text-xs ${retakesLeft > 0 ? 'text-muted-foreground/60' : 'text-red-400/70'}`}>
+                                                                {retakesLeft > 0 ? `${retakesLeft} retake${retakesLeft === 1 ? '' : 's'} left` : 'No retakes left'}
+                                                            </p>
+                                                        )}
                                                     </div>
                                                 </div>
                                                 <span className={`rounded-full px-3 py-1 text-xs font-medium ${statusCls}`}>
