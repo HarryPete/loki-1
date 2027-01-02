@@ -26,13 +26,6 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 
 const DIALOG = "border-border bg-card text-foreground";
 const PRIMARY = "bg-primary text-white hover:brightness-90";
@@ -236,22 +229,18 @@ export const GraduationDialog = ({
       </DialogHeader>
 
       <div className="py-4">
-        <Select value={graduationBatch} onValueChange={setGraduationBatch}>
-          <SelectTrigger className="h-11 border-border bg-foreground/[0.04] text-sm text-foreground/80 focus:ring-primary/40">
-            <SelectValue placeholder="Choose graduation batch" />
-          </SelectTrigger>
-          <SelectContent className="border-border bg-card text-foreground">
-            {graduationBatches.map((b) => (
-              <SelectItem
-                key={b._id}
-                value={b._id}
-                className="focus:bg-primary/15 focus:text-foreground"
-              >
-                {b.course.id.toUpperCase()} — {b.month} {b.year}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        <select
+          value={graduationBatch}
+          onChange={e => setGraduationBatch(e.target.value)}
+          className="h-11 w-full rounded-md border border-border bg-foreground/[0.04] px-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/40"
+        >
+          <option value="" disabled className="bg-card">Choose graduation batch</option>
+          {graduationBatches.map(b => (
+            <option key={b._id} value={b._id} className="bg-card text-foreground">
+              {b.course.id.toUpperCase()} — {b.month} {b.year}
+            </option>
+          ))}
+        </select>
       </div>
 
       <DialogFooter>
